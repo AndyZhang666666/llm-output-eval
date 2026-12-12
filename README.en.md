@@ -37,11 +37,11 @@ The browser keeps the original score and the reviewer's finding in separate fiel
 
 ## What the evaluation covers
 
-- **Judge validation:** one author labeled a separate set of 30 examples. Reversing ten pairs produced no outright reversals.
-- **Judge validation:** 30 examples scored against one author's labels. Among ten pairs with order reversed, none flipped winner, but four switched to abstaining. Inspect the [report and raw results](validation/judge-validation.md) before interpreting agreement.
+- **Demo replay:** six texts and 18 saved outputs. The displayed 2/5 is a historical result.
+- **Judge validation:** one author labeled a separate set of 30 examples. The [report and raw results](validation/judge-validation.md) also cover ten pairs tested in both orders.
 - **Earlier rubric:** a separate [Creative Eval study](https://github.com/AndyZhang666666/creative-eval) used 40 constructed samples and 32 author-labelled cases. The samples differ across studies.
 
-**What would “zero reversals” hide?** In four of the ten pairs, putting the stronger text second turned a preference into an abstention. A reviewer who only counts reversals would miss those four changes. [Order check](validation/judge-validation.md) · [Review context](src/lib/review-context.ts)
+**What would “zero reversals” hide?** No pair switched winners. In four of the ten pairs, putting the stronger text second made the judge abstain. [Order check](validation/judge-validation.md) · [Review context](src/lib/review-context.ts)
 
 ## Limits and next checks
 
