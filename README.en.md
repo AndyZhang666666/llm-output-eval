@@ -2,15 +2,15 @@
 
 Audit model scores against source text and keep human judgments separate.
 
-[Live demo · review e06](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure) · [Portfolio case study](https://andyzhang666666.github.io/cases/trust/) · [Architecture](#architecture)
+[Live demo · review e06](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure&lang=en) · [Portfolio case study](https://andyzhang666666.github.io/cases/trust/) · [Architecture](#architecture)
 
-[中文](README.md)
+[中文](README.md) · [Review logic](src/lib/review.ts) · Local checks after installation: `npm run test:core`
 
-A scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Choose **定位到原文** to find the unfinished sentence. Would that score be fair if the author intended an opening?
+A Chinese scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Choose **Locate quotation** to find the unfinished sentence. Would that score be fair if the author intended an opening?
 
 ![Historical e06 review showing the structure score and its highlighted source sentence](docs/screenshots/e06-quote.jpg)
 
-[Original 16:9 capture and provenance](https://github.com/AndyZhang666666/AndyZhang666666/blob/c8760f26af49716b02feb6600a38cc73f0ac2dbb/docs/editorial/projects/eval.md)
+[Original 16:9 capture and provenance](https://github.com/AndyZhang666666/AndyZhang666666/blob/4aefc9a95d9ee1e4d9be3c4e159f8d1c4612904a/docs/editorial/projects/eval.md)
 
 ## Why I built it
 
@@ -37,9 +37,11 @@ The browser keeps the original score and the reviewer's finding in separate fiel
 
 ## What the evaluation covers
 
-- **Demo replay:** six texts and 18 saved outputs. The displayed 2/5 is a historical result.
+- **Judge validation:** one author labeled a separate set of 30 examples. Reversing ten pairs produced no outright reversals.
 - **Judge validation:** 30 examples scored against one author's labels. Among ten pairs with order reversed, none flipped winner, but four switched to abstaining. Inspect the [report and raw results](validation/judge-validation.md) before interpreting agreement.
 - **Earlier rubric:** a separate [Creative Eval study](https://github.com/AndyZhang666666/creative-eval) used 40 constructed samples and 32 author-labelled cases. The samples differ across studies.
+
+**What would “zero reversals” hide?** In four of the ten pairs, putting the stronger text second turned a preference into an abstention. A reviewer who only counts reversals would miss those four changes. [Order check](validation/judge-validation.md) · [Review context](src/lib/review-context.ts)
 
 ## Limits and next checks
 

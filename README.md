@@ -4,13 +4,13 @@
 
 [在线复核 e06](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure) · [作品集案例](https://andyzhang666666.github.io/cases/trust/) · [架构](#架构)
 
-[English](README.en.md)
+[English](README.en.md) · [复核实现](src/lib/review.ts) · 安装依赖后运行 `npm run test:core`
 
 主角刚看清对方的胸牌，故事就断了。历史裁判给结构完整性打了 **2/5**。点击「定位到原文」找到断句。如果作者交来的是开场，这条扣分理由还成立吗？
 
 ![e06 历史评测界面，结构得分和评语引用的原句同时可见](docs/screenshots/e06-quote.jpg)
 
-[16:9 原始截图与拍摄记录](https://github.com/AndyZhang666666/AndyZhang666666/blob/c8760f26af49716b02feb6600a38cc73f0ac2dbb/docs/editorial/projects/eval.md)
+[16:9 原始截图与拍摄记录](https://github.com/AndyZhang666666/AndyZhang666666/blob/4aefc9a95d9ee1e4d9be3c4e159f8d1c4612904a/docs/editorial/projects/eval.md)
 
 ## 为什么做
 
@@ -37,9 +37,11 @@ flowchart LR
 
 ## 如何读验证结果
 
-- **公开回放**有 6 篇文本、18 次保存输出。示例中的 2/5 来自历史评测。
+- **历史裁判校验**另取 30 条样本，由作者一人标注。10 对样本交换顺序后，没有一对改选另一方。
 - **历史裁判校验**另取 30 条样本，由作者一人标注。10 对样本交换顺序后，0 对翻判，4 对改为不表态。解读一致率时应同时看弃判。[报告与原始结果](validation/judge-validation.md)
 - **前一期量表实验**用了 40 条构造样本，其中 32 条有作者标签。两期使用不同样本，无法据此计算质量提升。[Creative Eval](https://github.com/AndyZhang666666/creative-eval)
+
+**只看「0 对翻判」会漏掉什么？** 把较好的文本放在第二位，有 4 对从选出胜者变成了不表态。只统计谁赢了，就会漏掉这 4 次变化。[核对顺序实验](validation/judge-validation.md) · [文稿用途实现](src/lib/review-context.ts)
 
 ## 边界与下一步
 
