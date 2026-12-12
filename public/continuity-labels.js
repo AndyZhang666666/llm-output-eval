@@ -559,13 +559,88 @@ const labels = new Map(Object.entries({
  "用内置假设查看建议 →": "View suggestions using these assumptions →",
  "订单分析与组合发现 →": "Explore orders & bundles →"
 }));
+// Labels belong to controls and authored notes, never source text or imported material.
+for(const [zh,en] of Object.entries({
+  "只写了开头，该按完整短篇扣分吗？": "Should an opening be judged as a full story?",
+  "工作台导航": "Navigate",
+  "把评分放回原文里。": "Read the score against the text.",
+  "病历悬念 · 截断稿": "Cliffhanger · incomplete draft (Chinese)",
+  "当前材料": "Current material",
+  "原始评测与人工意见分别保存。新模型调用需要在设置中配置并手动运行。": "Scores and reviews are kept separately. Live calls require configuration and an explicit run.",
+  "字 ·": "chars ·",
+  "用途未声明": "Purpose unknown",
+  "· 原始均分": "· Mean",
+  "已复核": "Reviewed",
+  "/5 · 存疑": "/5 · Disputed",
+  "· 待补上下文": "· Needs context",
+  "当前复核维度": "Scoring dimensions",
+  "五维复核进度": "Review progress across five criteria",
+  "原文与定位引用": "Source and located quote",
+  "当前评语与复核": "Judge & review",
+  "当前维度 · 原始评分": "Original score",
+  "工作区面板": "Workspace panes",
+  "人设一致性": "Character",
+  "剧情连贯性": "Coherence",
+  "节奏与钩子密度": "Pacing",
+  "对白自然度": "Dialogue",
+  "结构完整性": "Structure",
+  "如果这是开场，悬念可能是作者的用意。如果要求交付完整短篇，结尾缺失就值得追问。": "An opening may end on a cliffhanger. For a complete story, the missing ending matters.",
+  "这份材料用来做什么？": "What is this draft for?",
+  "模型记录的材料用途": "Purpose of the evaluated material",
+  "完整短篇": "Complete story",
+  "开场 / 片段": "Opening or excerpt",
+  "其他创意文本": "Other creative text",
+  "用途尚未声明，不默认完整性标准适用。": "Purpose unspecified. Check whether completeness applies.",
+  "片段不一定需要完整叙事弧。先判断标准是否适用，再核查原评语；不会删除结构分或重算均分。": "An excerpt may not need a full arc. Check the rubric before the comment. Scores stay unchanged.",
+  "完整短篇仍需逐维判断标准的适用性；材料用途不能证明评价正确。": "For a complete story, still check the criteria. The stated purpose alone cannot validate a score.",
+  "这条": "Does the ",
+  "判断，适不适用？": " criterion apply?",
+  "· 已记录": "· Saved",
+  "人工判断的适用性": "Your applicability assessment",
+  "原判断适用性": "Applicability",
+  "适用于这次用途": "Applies here",
+  "不适用于这次用途": "Does not apply here",
+  "原判断适用性原因": "Reason for this assessment",
+  "原因": "Why",
+  "（选填）": "(optional)",
+  "（必填）": "(required)",
+  "引用已在原文中标出，仍需判断它是否支持原评语。": "The quotation exists. Does it support the comment?",
+  "你的复核判断": "Independent judgment",
+  "尚不能判断": "Undecided",
+  "证据支持该判断": "Evidence supports it",
+  "证据不足或评语存疑": "Dispute this judgment",
+  "需要更多上下文": "Need more context",
+  "选填 · 不改变模型原分": "Optional · Original score stays intact",
+  "当前维度评语与复核": "Comment and review",
+  "原评语未附引文，请独立核查。": "No quote was supplied. Check the source independently.",
+  "这条原始引用无法在当前原文中定位，请核查原始记录。": "The quote was not found in this text. Check the original record.",
+  "此维度没有可定位引用，仍可记录“证据不足”或需要上下文。": "No located quote. You can still dispute this judgment or request context.",
+  "人工意见单独保存在本机。可在「人工记录管理」中清除，原始评分不变。": "Reviews are stored locally. Clear them in Manage reviews without changing original scores.",
+  "← 返回这条评语 ·": "← Return to comment ·",
+  "下一项待复核 →": "Next unreviewed →",
+  "裁判校准": "Judge calibration",
+  "裁判校准总览": "Calibration overview",
+  "五维已复核，可导出报告": "All five reviewed · export report",
+  "没有处理项。未添加任务不代表已通过评审。": "No actions yet. This does not imply approval.",
+  "将判断设为“存疑”或“需要上下文”后，可添加核查评语或修改原文的任务。": "Dispute a judgment or request context to add a comment check or revision.",
+  "材料、导入与送评": "Materials, import & external evaluation",
+  "当前档与相邻档": "Scoring anchors",
+  "导出复核报告": "Export review",
+  "导出 Markdown": "Export Markdown",
+  "导出 JSON": "Export JSON",
+  "人工记录管理": "Manage reviews",
+  "五维评测": "Five dimensions",
+  "切换 / 带入材料": "Select material",
+  "工作台": "Workspace"
+}))labels.set(zh,en);
 // Translate authored interface labels only. Inputs, documents, artwork, and evidence remain verbatim.
 const original = new WeakMap();
-const ui='button,a,summary,legend,option,label,h1,h2,h3,h4,th,dt,small,[data-ui-label],.fork-table td,.intro p,.trap-entry p,.memory-label';
+const ui='button,a,summary,legend,option,label,h1,h2,h3,h4,th,dt,small,[data-ui-label],.fork-table td,.intro p,.trap-entry p,.memory-label,.current-material-copy>span,.review-progress,.dimension-nav span,.current-dimension p,.record-boundary,.scope-check,.review-applicability p,.review-decisions span,.review-decisions label,.review-column p.replay-note,.review-mobile-tabs button,.calibration-strip strong,.calibration-strip span,.runtime-badge p,.quote-list small,.review-heading span,.lab-index summary,.replay-note[role=status],.evidence-gap,.review-desk legend';
 const exclude='svg,textarea,pre,code,[contenteditable=true],.demo-context,[data-zh],.direction-thumbnail,.poster,.evidence-text,#sources,#original,.event-data';
 function translate(value){
  if(labels.has(value))return labels.get(value);
  const rules=[
+
   [/^单次最长 (\d+)天( · 换个日期核对 →)?$/,(_,n,action)=>`Up to ${n} days${action?' · Compare another date →':''}`],
   [/^已排除的依据（(\d+)）$/,(_,n)=>`Excluded sources (${n})`],
   [/^已失效 · 基于旧条件 (.+)$/,(_,date)=>`STALE · Previous date ${date}`],
@@ -603,7 +678,8 @@ function attributes(){
    const value=el.getAttribute(key);if(!value)continue;
    const record=alternatives.get(el)||{},old=record[key];
    if(old&&value===old.en){if(!en)el.setAttribute(key,old.zh);continue;}
-   if(en&&labels.has(value)){record[key]={zh:value,en:labels.get(value)};alternatives.set(el,record);el.setAttribute(key,labels.get(value));}
+   const replacement=en&&translate(value);
+   if(replacement&&replacement!==value){record[key]={zh:value,en:replacement};alternatives.set(el,record);el.setAttribute(key,replacement);}
   }
  }
 }
@@ -611,10 +687,13 @@ function refresh(){apply(document.body);attributes();}
 document.addEventListener('demo-language',refresh);
 new MutationObserver(entries=>{
  if(document.documentElement.lang!=='en')return;
+ let dirty=false;
  for(const record of entries){
+  if(record.type==="childList"&&record.addedNodes.length)dirty=true;
   if(record.type==='characterData'){const el=record.target.parentElement;if(el?.matches(ui)&&!el.closest(exclude))updateText(record.target,true);}
   else for(const added of record.addedNodes){if(added.nodeType===1)apply(added);else if(added.nodeType===3&&record.target.matches?.(ui)&&!record.target.closest(exclude))updateText(added,true);}
  }
+ if(dirty)attributes();
 }).observe(document.body,{childList:true,subtree:true,characterData:true});
 refresh();
 

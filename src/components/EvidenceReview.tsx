@@ -112,7 +112,7 @@ export function EvidenceReview({
       <fieldset className="review-decisions" disabled={!ready}>
         <legend>你的复核判断</legend>
           {Object.entries(REVIEW_STATES).map(([key, label]) => (
-            <label key={key} data-selected={state===key}><input type="radio" name={'review-state-'+recordKey+'-'+dimension} checked={state===key} onChange={()=>update(key as ReviewState,note)}/><span>{label}</span></label>
+            <label key={key} data-selected={state===key}><input type="radio" name={'review-state-'+recordKey+'-'+dimension} checked={state===key} onChange={()=>update(key as ReviewState,note)}/><span>{key==='unreviewed'?'尚不能判断':label}</span></label>
           ))}
       </fieldset>
       <label className="review-field">

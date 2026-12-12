@@ -35,6 +35,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 Eval Lab<span>文本评测与人工复核</span>
               </span>
             </Link>
+            <details className="lab-index"><summary>工作台导航</summary>
             <nav
               className="eval-nav flex gap-1 text-sm"
               aria-label="评测工具导航"
@@ -45,6 +46,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={n.href}
                     href={n.href}
+                    onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}
                     aria-current={active ? "page" : undefined}
                     className={`rounded-md px-3 py-1.5 ${
                       active
@@ -59,7 +61,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
-            </nav>
+            </nav></details>
           </div>
           <button id="interface-settings"
             onClick={() => setOpen(true)}
@@ -78,8 +80,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </header>
-      <EvalHelp/>
       <main className="eval-main mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <EvalHelp/>
       <ExportReceipt/>
       <footer className="eval-footer mx-auto max-w-6xl px-4 pb-8 pt-4 text-xs text-zinc-600">
         默认是历史回放。自己的文本也可直接人工审阅，或交给已有AI评测后带回结果复核；本站不观察外部执行。可选接口仅在明确请求时调用，Key只留当前页面内存。
