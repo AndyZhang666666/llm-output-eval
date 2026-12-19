@@ -8,6 +8,8 @@ import { ImportPanel } from "@/components/ImportPanel";
 import { ExternalTaskPanel } from "@/components/ExternalTaskPanel";
 import { LibraryPanel } from "@/components/LibraryPanel";
 import {MaterialChooser, type MaterialSection} from "@/components/WorkbenchDialog";
+import {ScopeExercise} from '@/components/ScopeExercise';
+import {previewReview,unfinishedExplanation} from '@/lib/preview-review';
 import {ReviewReportActions} from "@/components/ReviewReportActions";
 import {PURPOSES} from "@/lib/review-context";
 import {ReviewApplicability} from "@/components/ReviewApplicability";
@@ -136,7 +138,28 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
   entry.record.open();dimSet(entry.d.id);quoteSet(entry.d.evidence[0]||'');mobileSet('review');
   requestAnimationFrame(()=>resultPanel.current?.scrollIntoView({block:'start'}));
  }
+ const [pendingReport,setPendingReport]=useState<{key:string;format:'md'|'json';draft:NonNullable<ReturnType<typeof unfinishedExplanation>>}|null>(null);
+ function exportConfirmed(format:'md'|'json'){
+   if(!result)return;
+   setPendingReport(null);
+   if(format==='md')downloadText(reportMarkdown(key,text,result,reviews.items,sourceLabel,actions.items,reviewContexts.items[key]),'eval-review.md');
+   else downloadJson({...reviewReport(key,text,result,reviews.items),source:sourceLabel,conditions,...(origin==='external'?importMeta:{}),reviewContext:reviewContexts.items[key],actions:actions.items.filter(a=>a.key===key)},'eval-review.json');
+ }
+ function requestReport(format:'md'|'json'){
+   const draft=unfinishedExplanation(key,reviewContexts.items[key]);
+   if(draft)setPendingReport({key,format,draft});else exportConfirmed(format);
+ }
+ function revisit(draft:NonNullable<ReturnType<typeof unfinishedExplanation>>){
+   chooseDimension(draft.dimension,false);mobileSet('review');setPendingReport(null);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     const target=document.querySelector<HTMLElement>(draft.kind==='reason'?'.review-applicability details':'.evidence-review .action-list');
+     if(target instanceof HTMLDetailsElement)target.open=true;
+     const field=target?.querySelector<HTMLElement>('textarea,input')??document.querySelector<HTMLElement>('.review-decisions input');
+     field?.focus({preventScroll:true});field?.scrollIntoView({block:'center'});
+   }));
+ }
  const fragment=origin==='history'&&sampleId==='e06'&&runIndex===0&&dimension==='structure';
+ const trial=fragment?previewReview(initialQuery):undefined;
  return <>
  <div className="eval-intro proof-intro"><div><h1>{fragment?'只写了开头，该按完整短篇扣分吗？':'把评分放回原文里。'}</h1></div><details className="runtime-badge"><summary>{origin==='history'?'历史记录回放':origin==='run'?'模型运行':'本机材料'}</summary><p>原始评测与人工意见分别保存。新模型调用需要在设置中配置并手动运行。 <Link href="/workspace/">进入人工审阅</Link></p></details></div>
  <section className="current-material" aria-label="当前材料">
@@ -174,13 +197,17 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  {commentGloss(selected)&&<p className="comment-gloss"><span>评语释义 · 随记录提供</span>{commentGloss(selected)}</p>}
  <div className="quote-list">{!selected.evidence.length&&<p className="evidence-gap">原评语未附引文，请独立核查。</p>}{selected.evidence.map((q,i)=>{const found=locateEvidence(text,q);return <button key={i} aria-pressed={q===quote} onClick={e=>locateQuote(q,e.currentTarget)}><span>“{q}”</span><small>{found?'定位到原文 ↗':'未定位 · 请手动核对原始引用'}</small></button>;})}</div>
 
- {fragment&&<aside className="scope-check">如果这是开场，悬念可能是作者的用意。如果要求交付完整短篇，结尾缺失就值得追问。</aside>}
- <ReviewApplicability key={key} recordKey={key} dimension={dimension}/><div id="evidence-review"><EvidenceReview key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} showContext={false} compact/></div>
+ {fragment&&<ScopeExercise result={result} trial={trial}/>}
+ <ReviewApplicability key={key} recordKey={key} dimension={dimension}/><div id="evidence-review"><EvidenceReview trial={trial} key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} showContext={false} compact/></div>
  <p className="record-boundary">人工意见单独保存在本机。可在「人工记录管理」中清除，原始评分不变。</p>
  <button className="next-review"  disabled={!next} onClick={e=>next&&chooseDimension(next,e.detail>0)}>{next?'下一项待复核 →':'五维已复核，可导出报告'}</button>
  <section id="current-rubric" className="rubric-neighbors" aria-label="当前与相邻评分档"><div className="rubric-neighbors-heading"><h3>当前档与相邻档</h3><span>沿用原五维量表</span></div><ol>{DIMENSIONS[dimension].anchors.map((anchor,i)=>({anchor,score:i+1})).filter(a=>Math.abs(a.score-selected.score)<=1).map(a=><li key={a.score} data-current={a.score===selected.score}><b>{a.score}<small> / 5{a.score===selected.score?' · 原分':''}</small></b><span>{a.anchor}</span></li>)}</ol><details className="rubric-inspect"><summary>展开全部五档与评分视角</summary><p className="replay-note">{DIMENSIONS[dimension].lens} 外部记录是否实际使用本量表，由导入声明决定。</p><ol>{DIMENSIONS[dimension].anchors.map((anchor,i)=><li key={i} data-current={i+1===selected.score}><b>{i+1}分</b><span>{anchor}</span></li>)}</ol></details><a className="rubric-return" href="#evidence-review">回到当前判断 ↑</a></section>
  <details className="safety-detail"><summary>原始安全分类（不作为发布许可）</summary><SafetyCard s={result.safety}/></details>
- <ReviewReportActions disabled={!reviews.ready} canClear={mine.length>0} onMarkdown={()=>downloadText(reportMarkdown(key,text,result,reviews.items,sourceLabel,actions.items,reviewContexts.items[key]),'eval-review.md')} onJson={()=>downloadJson({...reviewReport(key,text,result,reviews.items),source:sourceLabel,conditions,...(origin==='external'?importMeta:{}),reviewContext:reviewContexts.items[key],actions:actions.items.filter(a=>a.key===key)},'eval-review.json')} onClear={()=>storeReviews(reviews.items.filter(r=>r.key!==key))}/>
+ {pendingReport?.key===key&&<div className="scope-trial" role="alert"><p>{DIMENSIONS[pendingReport.draft.dimension].labelZh}还有未保存的{pendingReport.draft.kind==='reason'?'适用性说明':'处理项'}。草稿不会随报告导出。</p>
+   <button onClick={()=>revisit(pendingReport.draft)}>回去检查并保存</button>
+   <button onClick={()=>exportConfirmed(pendingReport.format)}>只导出已确认内容</button>
+ </div>}
+ <ReviewReportActions disabled={!reviews.ready} canClear={mine.length>0} onMarkdown={()=>requestReport('md')} onJson={()=>requestReport('json')} onClear={()=>storeReviews(reviews.items.filter(r=>r.key!==key))}/>
  </>:<div className="review-empty">{busy?'等待本次返回，不展示旧分数。':'当前原文没有有效评测。请导入匹配的结果，或配置接口后明确发起评测；原文不会被历史样本替换。'}</div>}</section></div></div>
  <section className="calibration-strip" aria-label="裁判校准总览"><strong>裁判校准</strong>
  {groups.map(g=>g.rows.length?<button key={g.label} disabled={busy} onClick={()=>inspect(g.rows[0])}>{g.label} <b>{g.rows.length}</b> ↗</button>:<span key={g.label}>{g.label} <b>0</b></span>)}

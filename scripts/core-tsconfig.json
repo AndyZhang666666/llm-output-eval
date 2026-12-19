@@ -11,6 +11,7 @@
   },
   "include": [
     "../src/lib/types.ts",
+    "../src/lib/preview-review.ts",
     "../src/lib/dimensions.ts",
     "../src/lib/prompts.ts",
     "../src/lib/judge.ts",

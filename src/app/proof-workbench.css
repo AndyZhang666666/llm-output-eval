@@ -57,3 +57,16 @@
 
 .rubric-jump{font-size:12px;color:var(--eval-muted);min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px;margin-left:auto;margin-right:18px}.rubric-return{font-size:12px;color:var(--eval-muted);min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px}#current-rubric{scroll-margin-top:90px}#evidence-review{scroll-margin-top:100px}.review-column>.rubric-neighbors{margin-top:20px}
 @media(max-width:767px){.rubric-jump{font-size:11px;margin-right:12px}#current-rubric,#evidence-review{scroll-margin-top:170px}}
+
+/* Same evidence, different briefs. Keep the original score in the margin. */
+.scope-exercise,.scope-trial{margin:16px 0;padding:14px 0;border-block:1px solid var(--eval-line);font-variant-numeric:tabular-nums}
+.scope-exercise p,.scope-trial p{margin:4px 0 10px;font-size:14px;line-height:1.6}
+.scope-exercise>p,.scope-paths b{color:var(--eval-accent)}
+.scope-exercise>p span,.scope-exercise small{color:var(--eval-muted);display:block;font-size:13px;line-height:1.6}
+.scope-votes,.scope-paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.scope-paths section{border-top:1px solid var(--eval-ink);padding-top:10px}
+.scope-paths section p{margin-bottom:0}
+.scope-votes button,.scope-trial button{cursor:pointer;font-size:14px;min-height:44px;border:1px solid var(--eval-ink);color:var(--eval-ink);background:transparent;padding:6px 10px}
+.scope-votes button[aria-pressed=true],.scope-votes button:hover,.scope-trial button:hover{background:var(--eval-ink);color:var(--eval-paper)}
+.scope-next{display:flex;min-height:44px;align-items:center;line-height:1.55;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.scope-trial button{margin:3px 6px 3px 0}
