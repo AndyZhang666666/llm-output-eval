@@ -79,3 +79,15 @@ test('original 45-check assertions remain frozen without rewriting',()=>{
  const manifest=fs.readFileSync('docs/assets/task-loops-20261111/baseline-assertions.sha256','utf8').trim().split('\n');assert.equal(manifest.length,6);
  for(const line of manifest){const [hash,path]=line.split(/\s+/);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex'),hash,path);}
 });
+
+test('A preview label belongs only to the E06 structural judgment and cannot convey notes',()=>{
+ const {previewReview,unfinishedExplanation}=require('./.core-test/preview-review.js');
+ const q='?sample=e06&dimension=structure&viewpoint=unsupported';
+ assert.equal(previewReview(q),'unsupported');
+ for (const input of [q+'&viewpoint=supported',q.replace('e06','g01'),q+'&v=99',q.replace('structure','voice'),q.replace('unsupported','__proto__')]) assert.equal(previewReview(input),undefined);
+ const {writeTabDraft}=require('./.core-test/tab-drafts.js');
+ const note={applicability:'not_applicable',reason:'The client only requested an opening.'};
+ writeTabDraft('applicability:demo:structure',note);
+ assert.deepEqual(unfinishedExplanation('demo'),{dimension:'structure',kind:'reason'});
+ assert.equal(unfinishedExplanation('demo',{judgments:[{...note,dimension:'structure'}]}),undefined);
+});
