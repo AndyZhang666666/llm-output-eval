@@ -27,6 +27,7 @@ export function EvidenceReview({
   importMeta,
   showContext = true,
   compact = false,
+  trial,
 }: {
   recordKey: string;
   sourceText: string;
@@ -38,6 +39,7 @@ export function EvidenceReview({
   importMeta?:Pick<ImportRecord,'transport'>;
   showContext?: boolean;
   compact?: boolean;
+  trial?: ReviewState;
 }) {
   const { items, ready, notice } = useReviews();
   const current = items.find(
@@ -109,12 +111,21 @@ export function EvidenceReview({
         </p>
       ) : <p className="replay-note">引用已在原文中标出，仍需判断它是否支持原评语。</p>}
       {!compact && <blockquote>{selected.comment || "原记录没有评语。"}</blockquote>}
+      {trial&&ready&&<div className="scope-trial">
+        <p>官网试玩 · {REVIEW_STATES[trial]}</p>
+        {current&&state===trial?<span>与已记录判断一致</span>:
+          <button type="button" onClick={()=>{
+            if(current&&state!=='unreviewed'&&!window.confirm('用试玩判断替换本项人工结论？原分、备注和人工参考分均保留。'))return;
+            update(trial,note);
+          }}>确认记入这条复核</button>}
+      </div>}
       <fieldset className="review-decisions" disabled={!ready}>
         <legend>你的复核判断</legend>
           {Object.entries(REVIEW_STATES).map(([key, label]) => (
             <label key={key} data-selected={state===key}><input type="radio" name={'review-state-'+recordKey+'-'+dimension} checked={state===key} onChange={()=>update(key as ReviewState,note)}/><span>{key==='unreviewed'?'尚不能判断':label}</span></label>
           ))}
       </fieldset>
+      {(state==='unsupported'||state==='needs_context')&&<a className="scope-next" href="/demos/filing-eval/?sample=f05">如果每句话都对，却漏掉了关键限制呢？去核对一份公告 ↗</a>}
       <label className="review-field">
         修改建议或复核备注
         <textarea

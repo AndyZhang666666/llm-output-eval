@@ -58,3 +58,7 @@ npm run dev
 ```
 
 打开 `http://localhost:3000/llm-output-eval/`。历史回放和[个人文稿审阅](https://andyzhang666666.github.io/llm-output-eval/workspace/)均可免 Key 使用。[更新记录](CHANGELOG.md) · [原版完整指南](https://github.com/AndyZhang666666/llm-output-eval/blob/077f0ebd8522b7cd3d3367ea4ad1f6ba39d1a82e/README.md) · [第三方许可](public/licenses/README.md)
+
+### 同文不同任务
+
+在 E06 的结构评语旁选择「先退回」或「先问用途」，比较开场和完整短篇的不同处理。4 维参考值只用于单项排除的假设演示。官网传入的试玩意见也需要本人确认，才会写入复核层。导出前若有未提交的适用性说明或处理项，可以回去检查，或单独导出已确认内容。
