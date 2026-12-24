@@ -8,6 +8,7 @@ import { ImportPanel } from "@/components/ImportPanel";
 import { ExternalTaskPanel } from "@/components/ExternalTaskPanel";
 import { LibraryPanel } from "@/components/LibraryPanel";
 import {MaterialChooser, type MaterialSection} from "@/components/WorkbenchDialog";
+import {DiaryJudge} from '@/components/DiaryJudge';
 import {ScopeExercise} from '@/components/ScopeExercise';
 import {previewReview,unfinishedExplanation} from '@/lib/preview-review';
 import {ReviewReportActions} from "@/components/ReviewReportActions";
@@ -193,7 +194,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
   external:<ExternalTaskPanel disabled={busy} seedText={text.length<=MAX_NEW_SOURCE_CHARS?text:undefined} onImport={r=>importRecord(r)}/>
  } }</MaterialChooser>
  {unfinished&&origin!=='own'&&<button className="unfinished-source" disabled={busy} onClick={()=>editText(unfinished)}>恢复未评原文（使当前评测失效）</button>}
- <div className="eval-summary"><span><b>{sourceLabel}</b>{result&&<> · 原始均分 {result.overall.toFixed(2)}/5</>}</span><span className="review-progress"><progress value={reviewed} max={5} aria-label="五维复核进度"/>已复核 {reviewed}/5 · 存疑 {disputed} · 待补上下文 {context}</span></div>
+ <div className="eval-summary"><span><b>{sourceLabel}</b>{result&&<> · 原始均分 {result.overall.toFixed(2)}/5</>}</span><a className="diary-link" href="#diary-judge" onClick={()=>{document.getElementById('diary-judge')?.setAttribute('open','')}}>裁判复盘　4 → 1 → 4 ↓</a><span className="review-progress"><progress value={reviewed} max={5} aria-label="五维复核进度"/>已复核 {reviewed}/5 · 存疑 {disputed} · 待补上下文 {context}</span></div>
  {origin==='external'&&result&&<div className="material-context">{library.data.records.some(r=>r.key===key)?<Link href={'/compare/?record='+encodeURIComponent(key)}>用这份材料做版本对照 →</Link>:<span>此材料尚未入库，前往对照前请先导出JSON。</span>}{!library.data.records.some(r=>r.key===key)&&<button onClick={()=>{try{saveLibraryRecord({key,sourceText:text,originalResult:result,reviews:mine,fileName,conditions},text.slice(0,28));}catch(e){noticeSet((e as Error).message);}}}>保存到资料库</button>}</div>}
  <p className="library-notice" role="status">{library.notice==='资料已保存在当前浏览器。'?'':library.notice}</p>
  {notice&&<p className="replay-note" role="status">{notice}</p>}<ErrorBanner message={error}/>
@@ -202,7 +203,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  <div className="review-mobile-tabs" role="group" aria-label="工作区面板"><button aria-pressed={mobile==='source'} onClick={()=>mobileSet('source')}>原文</button><button aria-pressed={mobile==='review'} onClick={()=>hasQuoteReturn?returnToComment():mobileSet('review')}>当前评语与复核</button></div>
  <div className="eval-workspace focused-workspace" data-mobile={mobile}>
  <section className="eval-source source-column" aria-label="当前原文"><div className="review-heading"><h2>原文</h2><span>{text.length} 字</span></div>
- {result?<>{hasQuoteReturn&&<button className="quote-return" onClick={returnToComment}>← 返回这条评语 · {DIMENSIONS[dimension].labelZh}</button>}<article ref={sourceDoc} className="source-document" tabIndex={0} aria-label="原文与定位引用">{located?<>{text.slice(0,located.start)}<mark data-source-match>{text.slice(located.start,located.end)}</mark>{text.slice(located.end)}</>:text}</article><details className="edit-source"><summary>修改原文（使当前评测失效）</summary><textarea aria-label="修改原文" aria-invalid={!!sourceCapacityError} aria-describedby={sourceCapacityError?"source-capacity":undefined} value={text} disabled={busy} onChange={e=>editText(e.target.value)} rows={9}/></details></>:<label className="review-field">待评原文<textarea aria-label="待评原文" aria-invalid={!!sourceCapacityError} aria-describedby={sourceCapacityError?"source-capacity":undefined} value={text} disabled={busy} onChange={e=>editText(e.target.value)} rows={15}/></label>}
+ {result?<>{hasQuoteReturn&&<button className="quote-return" onClick={returnToComment}>← 返回这条评语 · {DIMENSIONS[dimension].labelZh}</button>}{hasQuoteReturn&&selected&&<p className="quote-context">{fragment?'评语 · 开场在半句话处中断，缺少完整的起承转合。':selected.comment}</p>}<article ref={sourceDoc} className="source-document" tabIndex={0} aria-label="原文与定位引用">{located?<>{text.slice(0,located.start)}<mark data-source-match>{text.slice(located.start,located.end)}</mark>{text.slice(located.end)}</>:text}</article><details className="edit-source"><summary>修改原文（使当前评测失效）</summary><textarea aria-label="修改原文" aria-invalid={!!sourceCapacityError} aria-describedby={sourceCapacityError?"source-capacity":undefined} value={text} disabled={busy} onChange={e=>editText(e.target.value)} rows={9}/></details></>:<label className="review-field">待评原文<textarea aria-label="待评原文" aria-invalid={!!sourceCapacityError} aria-describedby={sourceCapacityError?"source-capacity":undefined} value={text} disabled={busy} onChange={e=>editText(e.target.value)} rows={15}/></label>}
  {sourceCapacityError&&(origin==='own'?<p id="source-capacity" className="source-capacity-error" role="alert">{sourceCapacityError} 当前没有有效新评测，旧记录仍保留。</p>:<p id="source-capacity" className="replay-note">这份旧报告超过新任务的20000字符上限，全文仍可复核与导出；发起新任务需另建较短文本。</p>)}
  <p className="replay-note">{origin==='external'?`${fileName} · 模型、时间与原分为文件声明，未作认证。`:origin==='history'?replayItem(sampleId).note:'修改原文后需重新评测或导入匹配的结果。'}</p>
  <details className="record-meta"><summary>原始记录声明</summary>{result&&<p>{result.meta.model} · {result.meta.time_basis==='import-time'?'导入时间（外部运行时间未声明）：':''}{result.meta.at}{origin==='external'?' · 仅为文件声明，未经认证':''}</p>}</details><div className="review-actions">{hasKey?<button onClick={run} disabled={busy||!text.trim()||!!sourceCapacityError}>{busy?'正在评测…':'使用已配置接口评测'}</button>:sourceCapacityError?<span className="replay-note">新评测任务限20000字符；完整输入保留，可先另存后精简。</span>:<button onClick={()=>openMaterial('external')}>用已有AI评测这段原文 ↗</button>}{busy&&<button onClick={()=>request.current?.abort()}>取消</button>}{loaded&&!hasKey&&<button onClick={()=>document.getElementById("interface-settings")?.click()}>配置接口（可选）</button>}</div>
@@ -211,7 +212,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  <div className="current-dimension"><div><p>当前维度 · 原始评分</p><h2>{DIMENSIONS[dimension].labelZh}</h2></div><a className="rubric-jump" href="#current-rubric">核对评分档 ↓</a><strong>{selected.score}<small>/5</small></strong></div>
 
  {fragment&&<p className="editor-translation" lang="zh-CN"><span>中文释义</span>这段开场在半句话处中断，缺少完整的起承转合。</p>}
- <p className="judge-comment">{selected.comment||'原记录没有评语。'}</p>
+ {fragment?<details className="judge-source"><summary>查看英文原评语</summary><p className="judge-comment" lang="en">{selected.comment}</p></details>:<p className="judge-comment">{selected.comment||'原记录没有评语。'}</p>}
  {commentGloss(selected)&&<p className="comment-gloss"><span>评语释义 · 随记录提供</span>{commentGloss(selected)}</p>}
  <div className="quote-list">{!selected.evidence.length&&<p className="evidence-gap">原评语未附引文，请独立核查。</p>}
  {selected.evidence.map((q,i)=>{
@@ -222,7 +223,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  })}</div>
  {quotes[quoteIndex]&&<CitationPicker key={key+dimension+quoteIndex} matches={quotes[quoteIndex]} source={text} anchor={anchor} onPick={pickPassage} disabled={!reviews.ready}/>}
  {fragment&&<ScopeExercise key={reviewContexts.items[key]?.purpose??"undeclared"} result={result} trial={trial}/>}
- <ReviewApplicability key={key} recordKey={key} dimension={dimension}/><div id="evidence-review"><EvidenceReview trial={trial} key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} compact/></div>
+ <div id="evidence-review"><EvidenceReview trial={trial} key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} compact><ReviewApplicability key={key} recordKey={key} dimension={dimension}/></EvidenceReview></div>
  <p className="record-boundary">人工意见单独保存在本机。可在「人工记录管理」中清除，原始评分不变。</p>
  <button className="next-review"  disabled={!next} onClick={e=>next&&chooseDimension(next,e.detail>0)}>{next?'下一项待复核 →':'五维已复核，可导出报告'}</button>
  <section id="current-rubric" className="rubric-neighbors" aria-label="当前与相邻评分档"><div className="rubric-neighbors-heading"><h3>当前档与相邻档</h3><span>沿用原五维量表</span></div><ol>{DIMENSIONS[dimension].anchors.map((anchor,i)=>({anchor,score:i+1})).filter(a=>Math.abs(a.score-selected.score)<=1).map(a=><li key={a.score} data-current={a.score===selected.score}><b>{a.score}<small> / 5{a.score===selected.score?' · 原分':''}</small></b><span>{a.anchor}</span></li>)}</ol><details className="rubric-inspect"><summary>展开全部五档与评分视角</summary><p className="replay-note">{DIMENSIONS[dimension].lens} 外部记录是否实际使用本量表，由导入声明决定。</p><ol>{DIMENSIONS[dimension].anchors.map((anchor,i)=><li key={i} data-current={i+1===selected.score}><b>{i+1}分</b><span>{anchor}</span></li>)}</ol></details><a className="rubric-return" href="#evidence-review">回到当前判断 ↑</a></section>
@@ -233,6 +234,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  </div>}
  <ReviewReportActions disabled={!reviews.ready} canClear={mine.length>0} onMarkdown={()=>requestReport('md')} onJson={()=>requestReport('json')} onClear={()=>storeReviews(reviews.items.filter(r=>r.key!==key))}/>
  </>:<div className="review-empty">{busy?'等待本次返回，不展示旧分数。':'当前原文没有有效评测。请导入匹配的结果，或配置接口后明确发起评测；原文不会被历史样本替换。'}</div>}</section></div></div>
+ <DiaryJudge/>
  <section className="calibration-strip" aria-label="裁判校准总览"><strong>裁判校准</strong>
  {groups.map(g=>g.rows.length?<button key={g.label} disabled={busy} onClick={()=>inspect(g.rows[0])}>{g.label} <b>{g.rows.length}</b> ↗</button>:<span key={g.label}>{g.label} <b>0</b></span>)}
  {groups[1].rows.length===0&&sampleForAudit&&<button disabled={busy} onClick={()=>inspect(sampleForAudit)}>抽查一条历史评语 →</button>}

@@ -28,6 +28,7 @@ export function EvidenceReview({
   importMeta,
   compact = false,
   trial,
+  children,
 }: {
   recordKey: string;
   sourceText: string;
@@ -39,6 +40,7 @@ export function EvidenceReview({
   importMeta?:Pick<ImportRecord,'transport'>;
   compact?: boolean;
   trial?: ReviewState;
+  children?:React.ReactNode;
 }) {
   const { items, ready, notice } = useReviews();
   const current = items.find(
@@ -81,7 +83,7 @@ export function EvidenceReview({
         当前维度：{DIMENSIONS[dimension].labelZh} · 原评分 {selected.score}
         /5。可点击右侧引用切换定位。
       </p></>}
-      {compact && <h3>你的复核</h3>}
+
       {!compact && <blockquote>{selected.comment || "原记录没有评语。"}</blockquote>}
       {trial&&ready&&<div className="scope-trial">
         <p>官网试玩 · {REVIEW_STATES[trial]}</p>
@@ -91,6 +93,7 @@ export function EvidenceReview({
             update(trial,note);
           }}>确认记入这条复核</button>}
       </div>}
+      {children}
       {current?.previous?.length&&<details className="other-reviews">
         <summary>{state==='unreviewed'?'当前用途待复核 · ':''}查看其他用途下的判断</summary>
         {current.previous.map(p=><p key={p.purpose}>{PURPOSES[p.purpose]} · {REVIEW_STATES[p.state]} {p.note} {p.humanScore!==undefined&&'参考分 '+p.humanScore+'/5'}</p>)}
