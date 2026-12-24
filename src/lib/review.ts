@@ -15,6 +15,8 @@ export type Review = {
   note: string;
   /** Optional human reference; never replaces the original model score. */
   humanScore?: number;
+  /** Index in this dimension's evidence array → confirmed source UTF-16 offset. */
+  anchors?: Record<string,number>;
   updatedAt: string;
 };
 export function recordKey(
@@ -63,7 +65,11 @@ export function decodeReviews(raw: string | null): Review[] {
       !Number.isFinite(Date.parse(x.updatedAt))
     )
       throw Error("复核字段不支持");
+    if(x.anchors!==undefined&&(!x.anchors||typeof x.anchors!=='object'||Array.isArray(x.anchors)||
+      Object.entries(x.anchors).some(([index,offset])=>! /^(0|[1-9]\d?)$/.test(index)||!Number.isInteger(offset)||offset<0||offset>=600000)))
+      throw Error('引文定位记录无效');
     return {
+      ...(x.anchors?{anchors:x.anchors}:{}),
       key: x.key,
       dimension: x.dimension,
       state: x.state,

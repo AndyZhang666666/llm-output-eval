@@ -1,6 +1,6 @@
 "use client";
 import { commentGloss } from "@/lib/comment-gloss";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { SafetyCard } from "@/components/DimensionCard";
 import { EvidenceReview } from "@/components/EvidenceReview";
@@ -26,7 +26,8 @@ import { useReviews, storeReviews, currentReviews } from "@/lib/review-store";
 import { prepareImportedHumanState, reportMarkdown, type ImportRecord } from "@/lib/import-report";
 import { initializeLibrary,saveLibraryRecord,useLibrary } from '@/lib/library-store';
 import { currentActions,storeActions,useActions } from '@/lib/action-store';
-import { locateEvidence } from "@/lib/evidence";
+import { indexSource } from "@/lib/evidence";
+import { CitationPicker } from "@/components/CitationPicker";
 import { DIMENSIONS, SCORED_DIMENSIONS } from "@/lib/dimensions";
 import { useSettings } from "@/lib/settings";
 import type { EvaluationResult, ScoredDimensionId } from "@/lib/types";
@@ -85,11 +86,15 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  function showSample(id:string,index=0){document.dispatchEvent(new CustomEvent('demo-insight',{detail:null}));setHasQuoteReturn(false);keepSourceInactive();const item=replayItem(id),r=item.runs[index]??item.runs[0];sampleSet(item.id);runSet(index);textSet(item.text);resultSet(r);originSet('history');externalSet('');conditionsSet(undefined);quoteSet(r.dimensions.find(d=>d.id===dimension)?.evidence[0]??'');errorSet(null);noticeSet('历史记录原分不变；复核意见单独保存。');}
  function chooseDimension(id:ScoredDimensionId,animate=true){document.dispatchEvent(new CustomEvent('demo-insight',{detail:null}));dimensionMotion.current=animate;setHasQuoteReturn(false);dimSet(id);quoteSet(result?.dimensions.find(d=>d.id===id)?.evidence[0]??'');}
  async function run(){errorSet(null);if(newSourceCapacityError(text)){errorSet(newSourceCapacityError(text));return;}if(!hasKey){errorSet('尚未配置模型接口。你的材料已保留，可以导入已有结果继续复核，或前往设置后明确发起评测。');return;}const c=new AbortController();request.current=c;busySet(true);resultSet(null);try{const [r]=await evaluateText(text,1,settings,c.signal);if(request.current!==c)return;resultSet(r);originSet('run');externalSet('');quoteSet(r.dimensions.find(d=>d.id===dimension)?.evidence[0]??'');collectBadCases(r,'single');}catch(e){if(request.current===c)errorSet((e as Error).message);}finally{if(request.current===c){request.current=null;busySet(false);}}}
+ const selected=result?.dimensions.find(d=>d.id===dimension);
+ const matchSource=useMemo(()=>indexSource(text),[text]);
+ const quotes=useMemo(()=>selected?.evidence.map(matchSource)??[],[selected,matchSource]);
  function locateQuote(value:string,button:HTMLButtonElement){
-   const found=locateEvidence(text,value);
+   const i=selected!.evidence.indexOf(value),match=quotes[i];
+   const found=match.resolve(current?.anchors?.[i]);
    document.dispatchEvent(new CustomEvent('demo-insight',{detail:found?
      ['已找到原句。先看材料用途，再判断这条批评是否成立。','Passage located. Check the intended use before judging the comment.']:
-     ['原文中未定位到这条引文。保留原记录，请核对出处。','Quotation not located. Check the source against the original record.']}));
+     [match.status()+'。请核对原文。',match.count?'Multiple occurrences. Choose a passage or leave it open.':'Check this quotation manually.']}));
    quoteSet(value);
    if(!found)return;
    returnTarget.current=button;
@@ -118,7 +123,20 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  const key=result?(origin==='external'?externalKey:recordKey(origin==='history'?sampleId:'own',runIndex,text,result)):'';
  const sourceLabel=origin==='external'?(result?.meta.sample?'合成示例返回 · 未调用模型':'外部导入，未经认证'):origin==='history'?'历史记录回放':origin==='run'?'本次模型运行':'用户原文，尚无有效评测';
  const mine=reviews.items.filter(r=>r.key===key),reviewed=mine.filter(r=>r.state!=='unreviewed').length,disputed=mine.filter(r=>r.state==='unsupported').length,context=mine.filter(r=>r.state==='needs_context').length;
- const selected=result?.dimensions.find(d=>d.id===dimension),located=quote?locateEvidence(text,quote):null;
+ const quoteIndex=selected?.evidence.indexOf(quote)??-1;
+ const current=mine.find(v=>v.dimension===dimension);
+ const anchor=current?.anchors?.[quoteIndex],located=quotes[quoteIndex]?.resolve(anchor);
+ function pickPassage(start?:number){
+   if(start===anchor)return;
+   const anchors={...current?.anchors};
+   if(start===undefined)delete anchors[quoteIndex];else anchors[quoteIndex]=start;
+   const prior=currentReviews().filter(r=>r.key!==key||r.dimension!==dimension);
+   storeReviews([...prior,{...current,key,dimension,anchors,state:'unreviewed',note:current?.note??'',updatedAt:new Date().toISOString()}]);
+   document.dispatchEvent(new CustomEvent('demo-insight',{detail:['位置已变更，请重新确认这条评语。','Passage changed. Recheck this judgment.']}));
+   requestAnimationFrame(()=>{
+     if(innerWidth>=768)sourceDoc.current?.querySelector('mark')?.scrollIntoView({block:'nearest',behavior:'instant'});
+   });
+ }
  const next=SCORED_DIMENSIONS.slice(SCORED_DIMENSIONS.indexOf(dimension)+1).concat(SCORED_DIMENSIONS.slice(0,SCORED_DIMENSIONS.indexOf(dimension)+1)).find(id=>!mine.some(r=>r.dimension===id&&r.state!=='unreviewed'));
  useEffect(()=>{const node=resultPanel.current;if(node&&key&&dimensionMotion.current&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const a=node.animate([{opacity:.7,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:180});return()=>a.cancel();}},[key,dimension]);
  function editText(value:string){const saved=writeTabDraft('unfinished-source',{text:value,active:true});setUnfinished(value);setTransientSource(!saved.saved);mobileSet('source');textSet(value);resultSet(null);quoteSet('');externalSet('');conditionsSet(undefined);originSet('own');errorSet(null);noticeSet('原文已改变，旧评测已失效。'+saved.notice);}
@@ -195,10 +213,16 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  {fragment&&<p className="editor-translation" lang="zh-CN"><span>中文释义</span>这段开场在半句话处中断，缺少完整的起承转合。</p>}
  <p className="judge-comment">{selected.comment||'原记录没有评语。'}</p>
  {commentGloss(selected)&&<p className="comment-gloss"><span>评语释义 · 随记录提供</span>{commentGloss(selected)}</p>}
- <div className="quote-list">{!selected.evidence.length&&<p className="evidence-gap">原评语未附引文，请独立核查。</p>}{selected.evidence.map((q,i)=>{const found=locateEvidence(text,q);return <button key={i} aria-pressed={q===quote} onClick={e=>locateQuote(q,e.currentTarget)}><span>“{q}”</span><small>{found?'定位到原文 ↗':'未定位 · 请手动核对原始引用'}</small></button>;})}</div>
-
+ <div className="quote-list">{!selected.evidence.length&&<p className="evidence-gap">原评语未附引文，请独立核查。</p>}
+ {selected.evidence.map((q,i)=>{
+   const offset=current?.anchors?.[i],found=quotes[i].resolve(offset);
+   return <button key={i} aria-pressed={q===quote} onClick={e=>locateQuote(q,e.currentTarget)}>
+     <span>“{q}”</span><small>{found&&quotes[i].count===1?'定位到原文 ↗':quotes[i].status(offset)+(found?' ↗':'')}</small>
+   </button>;
+ })}</div>
+ {quotes[quoteIndex]&&<CitationPicker key={key+dimension+quoteIndex} matches={quotes[quoteIndex]} source={text} anchor={anchor} onPick={pickPassage} disabled={!reviews.ready}/>}
  {fragment&&<ScopeExercise result={result} trial={trial}/>}
- <ReviewApplicability key={key} recordKey={key} dimension={dimension}/><div id="evidence-review"><EvidenceReview trial={trial} key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} showContext={false} compact/></div>
+ <ReviewApplicability key={key} recordKey={key} dimension={dimension}/><div id="evidence-review"><EvidenceReview trial={trial} key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} compact/></div>
  <p className="record-boundary">人工意见单独保存在本机。可在「人工记录管理」中清除，原始评分不变。</p>
  <button className="next-review"  disabled={!next} onClick={e=>next&&chooseDimension(next,e.detail>0)}>{next?'下一项待复核 →':'五维已复核，可导出报告'}</button>
  <section id="current-rubric" className="rubric-neighbors" aria-label="当前与相邻评分档"><div className="rubric-neighbors-heading"><h3>当前档与相邻档</h3><span>沿用原五维量表</span></div><ol>{DIMENSIONS[dimension].anchors.map((anchor,i)=>({anchor,score:i+1})).filter(a=>Math.abs(a.score-selected.score)<=1).map(a=><li key={a.score} data-current={a.score===selected.score}><b>{a.score}<small> / 5{a.score===selected.score?' · 原分':''}</small></b><span>{a.anchor}</span></li>)}</ol><details className="rubric-inspect"><summary>展开全部五档与评分视角</summary><p className="replay-note">{DIMENSIONS[dimension].lens} 外部记录是否实际使用本量表，由导入声明决定。</p><ol>{DIMENSIONS[dimension].anchors.map((anchor,i)=><li key={i} data-current={i+1===selected.score}><b>{i+1}分</b><span>{anchor}</span></li>)}</ol></details><a className="rubric-return" href="#evidence-review">回到当前判断 ↑</a></section>

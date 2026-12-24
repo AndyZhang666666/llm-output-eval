@@ -1,6 +1,6 @@
 "use client";
 import { DIMENSIONS } from "@/lib/dimensions";
-import { locateEvidence } from "@/lib/evidence";
+
 import {
   REVIEW_STATES,
   downloadJson,
@@ -25,7 +25,6 @@ export function EvidenceReview({
   sourceLabel,
   conditions,
   importMeta,
-  showContext = true,
   compact = false,
   trial,
 }: {
@@ -37,7 +36,6 @@ export function EvidenceReview({
   sourceLabel?: string;
   conditions?: ComparisonConditions;
   importMeta?:Pick<ImportRecord,'transport'>;
-  showContext?: boolean;
   compact?: boolean;
   trial?: ReviewState;
 }) {
@@ -47,7 +45,6 @@ export function EvidenceReview({
     ),
     state = current?.state ?? "unreviewed",
     note = current?.note ?? "";
-  const located = quote ? locateEvidence(sourceText, quote) : null;
   const selected = result.dimensions.find((d) => d.id === dimension)!;
   const count = items.filter(
     (x) => x.key === recordKey && x.state !== "unreviewed",
@@ -56,6 +53,7 @@ export function EvidenceReview({
   function update(nextState: ReviewState, nextNote: string, humanScore = current?.humanScore) {
     const prior = currentReviews();
     const entry: Review = {
+      anchors: current?.anchors,
       key: recordKey,
       dimension,
       state: nextState,
@@ -83,33 +81,6 @@ export function EvidenceReview({
         /5。可点击右侧引用切换定位。
       </p></>}
       {compact && <h3>你的复核</h3>}
-      {located && showContext ? (
-        <>
-          <p className="evidence-context">
-            {sourceText.slice(Math.max(0, located.start - 60), located.start)}
-            <mark data-evidence-match>
-              {sourceText.slice(located.start, located.end)}
-            </mark>
-            {sourceText.slice(located.end, located.end + 100)}
-          </p>
-          <p className="replay-note">
-            {located.method === "exact"
-              ? "逐字定位"
-              : "按标点、空白和大小写归一定位"}{" "}
-            ·{" "}
-            {located.matches > 1
-              ? located.matches + "处匹配，显示第1处"
-              : "1处匹配"}
-            。找到引用不等于评语成立。
-          </p>
-        </>
-      ) : !located ? (
-        <p className="review-empty">
-          {quote
-            ? "这条原始引用无法在当前原文中定位，请核查原始记录。"
-            : "此维度没有可定位引用，仍可记录“证据不足”或需要上下文。"}
-        </p>
-      ) : <p className="replay-note">引用已在原文中标出，仍需判断它是否支持原评语。</p>}
       {!compact && <blockquote>{selected.comment || "原记录没有评语。"}</blockquote>}
       {trial&&ready&&<div className="scope-trial">
         <p>官网试玩 · {REVIEW_STATES[trial]}</p>
@@ -143,7 +114,7 @@ export function EvidenceReview({
           const value=e.target.value===''?undefined:Number(e.target.value);
           // Passing undefined must clear this optional field rather than using the default.
           const prior=currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension));
-          store([...prior,{key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
+          store([...prior,{anchors:current?.anchors,key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
         }}><option value="">未填写</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label>
         <p>模型原分 {selected.score}/5 · 人工参考 {current?.humanScore===undefined?'未填写':current.humanScore+'/5'} · 人工−模型 {current?.humanScore===undefined?'暂无':(current.humanScore-selected.score>0?'+':'')+(current.humanScore-selected.score)}</p>
         <small>状态与参考分分别记录；填分不等于证据已支持。撤回不改原分或独立处理项。</small>
