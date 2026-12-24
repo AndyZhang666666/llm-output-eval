@@ -1,5 +1,5 @@
 import {SCORED_DIMENSIONS} from './dimensions';
-import type {ReviewContext} from './review-context';
+import {applicabilityDraft,type ReviewContext} from './review-context';
 import type {ReviewState} from './review';
 import {readTabDraft} from './tab-drafts';
 
@@ -18,7 +18,7 @@ export function unfinishedExplanation(key:string,context?:ReviewContext) {
   for(const dimension of SCORED_DIMENSIONS){
     const saved=context?.judgments.find(j=>j.dimension===dimension);
     const initial={applicability:saved?.applicability??'needs_context',reason:saved?.reason??''};
-    const draft=readTabDraft('applicability:'+key+':'+dimension,initial).value;
+    const draft=readTabDraft(applicabilityDraft(key,dimension,context),initial).value;
     if(draft.applicability!==initial.applicability||draft.reason!==initial.reason)
       return {dimension,kind:'reason'} as const;
     const action=readTabDraft('action-editor:'+key+':'+dimension,{text:'',kind:'comment_check'}).value;

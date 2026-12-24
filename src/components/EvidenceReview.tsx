@@ -1,4 +1,5 @@
 "use client";
+import { PURPOSES } from "@/lib/review-context";
 import { DIMENSIONS } from "@/lib/dimensions";
 
 import {
@@ -53,7 +54,7 @@ export function EvidenceReview({
   function update(nextState: ReviewState, nextNote: string, humanScore = current?.humanScore) {
     const prior = currentReviews();
     const entry: Review = {
-      anchors: current?.anchors,
+      anchors: current?.anchors, previous: current?.previous,
       key: recordKey,
       dimension,
       state: nextState,
@@ -90,6 +91,10 @@ export function EvidenceReview({
             update(trial,note);
           }}>确认记入这条复核</button>}
       </div>}
+      {current?.previous?.length&&<details className="other-reviews">
+        <summary>{state==='unreviewed'?'当前用途待复核 · ':''}查看其他用途下的判断</summary>
+        {current.previous.map(p=><p key={p.purpose}>{PURPOSES[p.purpose]} · {REVIEW_STATES[p.state]} {p.note} {p.humanScore!==undefined&&'参考分 '+p.humanScore+'/5'}</p>)}
+      </details>}
       <fieldset className="review-decisions" disabled={!ready}>
         <legend>你的复核判断</legend>
           {Object.entries(REVIEW_STATES).map(([key, label]) => (
@@ -114,11 +119,11 @@ export function EvidenceReview({
           const value=e.target.value===''?undefined:Number(e.target.value);
           // Passing undefined must clear this optional field rather than using the default.
           const prior=currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension));
-          store([...prior,{anchors:current?.anchors,key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
+          store([...prior,{anchors:current?.anchors,previous:current?.previous,key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
         }}><option value="">未填写</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label>
         <p>模型原分 {selected.score}/5 · 人工参考 {current?.humanScore===undefined?'未填写':current.humanScore+'/5'} · 人工−模型 {current?.humanScore===undefined?'暂无':(current.humanScore-selected.score>0?'+':'')+(current.humanScore-selected.score)}</p>
         <small>状态与参考分分别记录；填分不等于证据已支持。撤回不改原分或独立处理项。</small>
-        <ConfirmReviewAction disabled={!current} label="撤回本维度人工层" title="撤回当前维度的人工判断？" detail="将移除这一维的复核状态、备注与人工参考分。模型原分、独立处理事项和其他维度保持。" confirmLabel="确认撤回本维度" onConfirm={()=>store(currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension)))}/>
+        <ConfirmReviewAction disabled={!current} label="撤回本维度人工层" title="撤回当前维度的人工判断？" detail="将移除这一维所有用途的复核状态及引文位置、备注与人工参考分。模型原分、独立处理事项和其他维度保持。" confirmLabel="确认撤回本维度" onConfirm={()=>store(currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension)))}/>
       </details>
       <ActionList key={recordKey+dimension} recordKey={recordKey} dimension={dimension} evidence={quote} canAdd={state==='unsupported'||state==='needs_context'} showAll/>
       <p className="replay-note" role="status">

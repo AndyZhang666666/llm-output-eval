@@ -94,3 +94,5 @@ html[lang=en] .editor-translation {display:none}
  .citation-picker button { transition:background-color .16s,transform .14s }
  .citation-picker button:active { transform:scale(.988) }
 }
+.prior-scope,.other-reviews {border-left:2px solid var(--eval-line);padding-left:12px;color:var(--eval-muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere;margin-bottom:10px}
+.other-reviews summary {min-height:44px;align-content:center;cursor:pointer}

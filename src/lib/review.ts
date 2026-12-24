@@ -1,3 +1,4 @@
+import { PURPOSES, type Purpose } from "./review-context";
 import { SCORED_DIMENSIONS } from "./dimensions";
 import type { EvaluationResult, ScoredDimensionId } from "./types";
 export const REVIEW_STORAGE = "llm-output-eval:reviews:v1";
@@ -8,9 +9,7 @@ export const REVIEW_STATES = {
   needs_context: "需要更多上下文",
 } as const;
 export type ReviewState = keyof typeof REVIEW_STATES;
-export type Review = {
-  key: string;
-  dimension: ScoredDimensionId;
+type Decision = {
   state: ReviewState;
   note: string;
   /** Optional human reference; never replaces the original model score. */
@@ -19,6 +18,24 @@ export type Review = {
   anchors?: Record<string,number>;
   updatedAt: string;
 };
+export type Review=Decision & {
+  key:string;
+  dimension:ScoredDimensionId;
+  previous?:(Decision & {purpose:Purpose})[];
+};
+export function switchReviewPurpose(items:Review[],key:string,from:Purpose,to:Purpose):Review[]{
+  return items.map(r=>{
+    if(r.key!==key||from===to)return r;
+    const {dimension,previous=[],...decision}=r;
+    const next=previous.find(p=>p.purpose===to);
+    const prior=previous.filter(p=>p.purpose!==to&&p.purpose!==from);
+    if(decision.state!=='unreviewed'||decision.note||decision.humanScore!==undefined)
+      prior.push({...decision,purpose:from});
+    const value:Decision=next?{state:next.state,note:next.note,humanScore:next.humanScore,anchors:next.anchors,updatedAt:next.updatedAt}
+      :{state:'unreviewed',note:'',anchors:r.anchors,updatedAt:new Date().toISOString()};
+    return {key,dimension,...value,...(prior.length?{previous:prior}:{})};
+  });
+}
 export function recordKey(
   sample: string,
   index: number,
@@ -39,7 +56,7 @@ export function recordKey(
 }
 export function decodeReviews(raw: string | null): Review[] {
   if (!raw) return [];
-  if (raw.length > 700000) throw Error("复核记录过大");
+  if (raw.length > 5 * 1024 * 1024) throw Error("复核记录过大");
   const p: unknown = JSON.parse(raw);
   if (
     !p ||
@@ -51,12 +68,20 @@ export function decodeReviews(raw: string | null): Review[] {
     p.items.length > 500
   )
     throw Error("复核记录格式不支持");
-  return p.items.map((x: Review) => {
+  return p.items.map((x:Review)=>{
+    if(!x||typeof x.key!=='string'||x.key.length>800||!SCORED_DIMENSIONS.includes(x.dimension))throw Error('复核字段不支持');
+    if(x.previous!==undefined&&(!Array.isArray(x.previous)||x.previous.length>3))throw Error('复核用途历史无效');
+    const previous=x.previous?.map(v=>{
+      if(!v||typeof v.purpose!=='string'||!Object.hasOwn(PURPOSES,v.purpose))throw Error('复核用途历史无效');
+      return {...decodeDecision(v),purpose:v.purpose};
+    });
+    if(previous&&new Set(previous.map(v=>v.purpose)).size!==previous.length)throw Error('复核用途重复');
+    return {key:x.key,dimension:x.dimension,...decodeDecision(x),...(previous?.length?{previous}:{})};
+  });
+}
+function decodeDecision(x:Decision):Decision{
     if (
       !x ||
-      typeof x.key !== "string" ||
-      x.key.length > 800 ||
-      !SCORED_DIMENSIONS.includes(x.dimension) ||
       !Object.hasOwn(REVIEW_STATES, x.state) ||
       typeof x.note !== "string" ||
       x.note.length > 500 ||
@@ -70,14 +95,11 @@ export function decodeReviews(raw: string | null): Review[] {
       throw Error('引文定位记录无效');
     return {
       ...(x.anchors?{anchors:x.anchors}:{}),
-      key: x.key,
-      dimension: x.dimension,
       state: x.state,
       note: x.note,
       ...(x.humanScore === undefined ? {} : {humanScore: x.humanScore}),
       updatedAt: x.updatedAt,
     };
-  });
 }
 export function reviewReport(
   key: string,

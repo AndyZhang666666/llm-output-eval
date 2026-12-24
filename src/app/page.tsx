@@ -11,7 +11,7 @@ import {MaterialChooser, type MaterialSection} from "@/components/WorkbenchDialo
 import {ScopeExercise} from '@/components/ScopeExercise';
 import {previewReview,unfinishedExplanation} from '@/lib/preview-review';
 import {ReviewReportActions} from "@/components/ReviewReportActions";
-import {PURPOSES} from "@/lib/review-context";
+import {pendingDimensions,PURPOSES} from "@/lib/review-context";
 import {ReviewApplicability} from "@/components/ReviewApplicability";
 import {useReviewContexts,mergeReviewContext} from "@/lib/context-store";
 import {CalibrationSummary} from "@/components/CalibrationSummary";
@@ -67,7 +67,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  function openMaterial(section:MaterialSection='history'){setMaterialSection(section);setMaterialOpen(true);}
  useEffect(()=>{const hash=()=>{if(location.hash==='#my-text')openMaterial('external');};hash();window.addEventListener('hashchange',hash);return()=>window.removeEventListener('hashchange',hash);},[]);
  function importRecord(record:ImportRecord,restored=false,focus=true){
-  const human=prepareImportedHumanState(record,currentReviews(),currentActions());
+  const human=prepareImportedHumanState(record,currentReviews(),currentActions(),reviewContexts.items[record.key]);
   mergeReviewContext(record.key,record.reviewContext);setImportMeta({transport:record.transport});
   let nextConditions=record.conditions,message=restored?'已恢复保存的材料；本机复核独立保留。':'已导入，原始评分与评语完整保留；外部声明未经认证。';
   try{const saved=saveLibraryRecord(record,record.name?.trim()||record.sourceText.slice(0,28).replace(/\s+/g,' ')||record.fileName);nextConditions=saved.records.find(r=>r.key===record.key)?.conditions;}catch(e){message=(e as Error).message;}
@@ -221,7 +221,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
    </button>;
  })}</div>
  {quotes[quoteIndex]&&<CitationPicker key={key+dimension+quoteIndex} matches={quotes[quoteIndex]} source={text} anchor={anchor} onPick={pickPassage} disabled={!reviews.ready}/>}
- {fragment&&<ScopeExercise result={result} trial={trial}/>}
+ {fragment&&<ScopeExercise key={reviewContexts.items[key]?.purpose??"undeclared"} result={result} trial={trial}/>}
  <ReviewApplicability key={key} recordKey={key} dimension={dimension}/><div id="evidence-review"><EvidenceReview trial={trial} key={key} recordKey={key} sourceText={text} result={result} dimension={dimension} quote={quote} sourceLabel={sourceLabel} conditions={conditions} importMeta={origin==='external'?importMeta:undefined} compact/></div>
  <p className="record-boundary">人工意见单独保存在本机。可在「人工记录管理」中清除，原始评分不变。</p>
  <button className="next-review"  disabled={!next} onClick={e=>next&&chooseDimension(next,e.detail>0)}>{next?'下一项待复核 →':'五维已复核，可导出报告'}</button>
@@ -238,6 +238,6 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  {groups[1].rows.length===0&&sampleForAudit&&<button disabled={busy} onClick={()=>inspect(sampleForAudit)}>抽查一条历史评语 →</button>}
  <details><summary>统计口径</summary>历史材料与本机资料库按记录去重。前两项来自人工判断，缺少引文单独计数，可重叠。</details>
  </section>
- {result&&<><details className="review-record-inspector"><summary>完整概况、参考均分与校准记录</summary><ApplicableReference result={result} judgments={reviewContexts.items[key]?.judgments} source="当前模型记录的单篇复核声明"/><CalibrationSummary key={key} recordKey={key} sourceText={text} result={result}/><ReviewOverview/></details><Link className="manual-task-entry" href="/workspace/" onClick={e=>{if(text.length>MAX_NEW_SOURCE_CHARS){e.preventDefault();noticeSet("改稿工作区的新文稿限20000字符；这份旧报告仍可复核和导出，原文未截断。");return;}const prior=readTabDraft("manuscript-new",{text:"",name:"",purpose:"undeclared"}).value;if(prior.text&&prior.text!==text&&!window.confirm("人工文稿入口已有未提交原文。是否替换该草稿？已保存版本和原始评测不受影响。")){e.preventDefault();return;}if(prior.text!==text)writeTabDraft("manuscript-new",{text,name:"",purpose:reviewContexts.items[key]?.purpose||"undeclared"});}}>把这份原文放入改稿工作区 →</Link></>}
+ {result&&<><details className="review-record-inspector"><summary>完整概况、参考均分与校准记录</summary><ApplicableReference result={result} judgments={pendingDimensions(reviewContexts.items[key]).length?undefined:reviewContexts.items[key]?.judgments} source="当前模型记录的单篇复核声明"/><CalibrationSummary key={key} recordKey={key} sourceText={text} result={result}/><ReviewOverview/></details><Link className="manual-task-entry" href="/workspace/" onClick={e=>{if(text.length>MAX_NEW_SOURCE_CHARS){e.preventDefault();noticeSet("改稿工作区的新文稿限20000字符；这份旧报告仍可复核和导出，原文未截断。");return;}const prior=readTabDraft("manuscript-new",{text:"",name:"",purpose:"undeclared"}).value;if(prior.text&&prior.text!==text&&!window.confirm("人工文稿入口已有未提交原文。是否替换该草稿？已保存版本和原始评测不受影响。")){e.preventDefault();return;}if(prior.text!==text)writeTabDraft("manuscript-new",{text,name:"",purpose:reviewContexts.items[key]?.purpose||"undeclared"});}}>把这份原文放入改稿工作区 →</Link></>}
  </>;
 }
