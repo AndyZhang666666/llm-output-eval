@@ -45,10 +45,10 @@ export function SavedCompare(){
  const signature=JSON.stringify([a.map(r=>r.key),b.map(r=>r.key)]),recommended=priorityDimension(a,b,reviews.items);
  const dimension=manualDimension?.signature===signature?manualDimension.id:recommended;
  const same=complete&&a[0].sourceText===b[0].sourceText;
- function load(record:ImportRecord,set:(records:ImportRecord[])=>void){const human=prepareImportedHumanState(record,currentReviews(),currentActions());mergeReviewContext(record.key,record.reviewContext);let selected=record,message='资料已载入；外部原分和评语保留。重复资料沿用已保存的条件声明。';try{const saved=saveLibraryRecord(record,record.name||record.sourceText.slice(0,28));selected=saved.records.find(r=>r.key===record.key)||record;}catch(e){message=(e as Error).message;}storeReviews(human.reviews);storeActions(human.actions);set([selected]);setMessage(message);}
+ function load(record:ImportRecord,set:(records:ImportRecord[])=>void){const human=prepareImportedHumanState(record,currentReviews(),currentActions(),currentContexts()[record.key]);mergeReviewContext(record.key,record.reviewContext);let selected=record,message='资料已载入；外部原分和评语保留。重复资料沿用已保存的条件声明。';try{const saved=saveLibraryRecord(record,record.name||record.sourceText.slice(0,28));selected=saved.records.find(r=>r.key===record.key)||record;}catch(e){message=(e as Error).message;}storeReviews(human.reviews);storeActions(human.actions);set([selected]);setMessage(message);}
  function restoreComparison(value:SavedComparison){
   let human={reviews:currentReviews(),actions:currentActions()};
-  for(const record of value.sides.flat())human=prepareImportedHumanState(record,human.reviews,human.actions);
+  for(const record of value.sides.flat())human=prepareImportedHumanState(record,human.reviews,human.actions,currentContexts()[record.key]);
   let message='完整对照已恢复，名称与两侧原始结果保留。';
   try{saveLibraryRecords(value.sides.flat());}catch(e){message+=' '+(e as Error).message+'；本次两侧暂留本页，资料库未写入任何一半，仍可导出完整对照。';}
   for(const record of value.sides.flat())mergeReviewContext(record.key,record.reviewContext);storeReviews(human.reviews);storeActions(human.actions);setA(value.sides[0]);setB(value.sides[1]);setNameA(value.labels[0]);setNameB(value.labels[1]);setMessage(message);

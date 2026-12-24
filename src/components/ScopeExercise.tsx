@@ -2,15 +2,15 @@
 
 import {useState} from 'react';
 import {applicableReference} from '@/lib/task-loops';
-import {REVIEW_STATES,type ReviewState} from '@/lib/review';
+import {type ReviewState} from '@/lib/review';
 import type {EvaluationResult} from '@/lib/types';
 
 export function ScopeExercise({result,trial}:{result:EvaluationResult;trial?:ReviewState}){
   const [vote,setVote]=useState('');
   const preview=applicableReference(result,[{dimension:'structure',applicability:'not_applicable'}]);
   return <aside className="scope-exercise" aria-label="同文不同任务">
-    {trial&&<p>官网试玩 · {REVIEW_STATES[trial]}　<span>请在下方核对本机记录</span></p>}
-    <strong>只凭这条评语，你会要求作者重写吗？</strong>
+
+    <strong>{trial?'看过引文，还会坚持刚才的判断吗？':'只凭这条评语，你会要求作者重写吗？'}</strong>
     <div className="scope-votes">
       {['先退回','先问用途'].map(v=><button type="button" key={v} aria-pressed={vote===v} onClick={()=>setVote(v)}>{v}</button>)}
     </div>

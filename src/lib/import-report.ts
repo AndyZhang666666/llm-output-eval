@@ -1,12 +1,13 @@
 import { SCORED_DIMENSIONS, DIMENSIONS } from './dimensions';
-import { decodeReviews, reviewReport, REVIEW_STATES, type Review } from './review';
+import { switchReviewPurpose, decodeReviews, reviewReport, REVIEW_STATES, type Review } from './review';
 import type { EvaluationResult } from './types';
 import { ACTION_KINDS, decodeActions, type ReviewAction } from './actions';
 import type { ComparisonConditions } from './task-package';
+import { indexSource } from './evidence';
 import { commentGloss } from './comment-gloss';
 import {calibrationSummary} from './review-overview';
 import {applicableReferenceLabel} from './task-loops';
-import {validateReviewContext,contextMarkdown,type ReviewContext} from './review-context';
+import {PURPOSES,pendingDimensions,validateReviewContext,contextMarkdown,type ReviewContext} from './review-context';
 import {normalizeTaskJSON,transportFor,validateTransport,type JSONTransport} from './json-transport';
 export const MAX_IMPORT_BYTES = 1024 * 1024;
 // A saved report repeats the bounded original paste twice (raw + normalized)
@@ -77,6 +78,16 @@ export function validateReviewPayload(p:unknown) {
   const reviews=p.reviews===undefined?[]:decodeReviews(JSON.stringify({version:1,items:p.reviews}));
   if(reviews.length>5||new Set(reviews.map(x=>x.dimension)).size!==reviews.length)throw Error('单篇复核每个维度最多一条');
   if(reviews.some(x=>p.recordKey&&x.key!==p.recordKey))throw Error('复核记录不属于本篇 recordKey');
+  if(reviews.some(v=>v.anchors||v.previous)){
+    const match=indexSource(p.sourceText as string);
+    for(const review of reviews){
+      const d=(r as unknown as EvaluationResult).dimensions.find(d=>d.id===review.dimension)!;
+      for(const state of [review,...(review.previous??[])])for(const [i,start] of Object.entries(state.anchors??{})){
+        const refs=match(d.evidence[Number(i)]??'');
+        if(refs.count<2||!refs.resolve(start))throw Error('引文定位与原文不一致，请核对后再导入');
+      }
+    }
+  }
   const actions=decodeActions(p.actions);
   if(actions.some(x=>p.recordKey&&x.key!==p.recordKey))throw Error('处理项不属于本篇 recordKey');
   let conditions: ComparisonConditions | undefined;
@@ -88,6 +99,7 @@ export function validateReviewPayload(p:unknown) {
   }
   const name=p.name===undefined?undefined:string(p.name,'材料名称',100);
   const reviewContext=p.reviewContext===undefined?undefined:validateReviewContext(p.reviewContext),transport=p.transport===undefined?undefined:validateTransport(p.transport);
+  if(reviews.some(r=>r.previous?.some(p=>p.purpose===(reviewContext?.purpose??'undeclared'))))throw Error('当前用途与历史复核重复');
   return {sourceText:p.sourceText as string,originalResult:r as unknown as EvaluationResult,reviews,actions,conditions,name,reviewContext,transport};
 }
 const canonical=(x: unknown): string => Array.isArray(x)?'['+x.map(canonical).join(',')+']':object(x)?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
@@ -107,8 +119,9 @@ async function identifyRecord(parsed:ReturnType<typeof validateReviewPayload>,fi
   const actions=decodeActions(parsed.actions.map(x=>({...x,key})));
   return {...parsed,key,fileName,reviews,actions};
 }
-export function prepareImportedHumanState(record:ImportRecord,currentReviews:Review[],currentActions:ReviewAction[]){
- const incomingReviews=decodeReviews(JSON.stringify({version:1,items:record.reviews})),incomingActions=decodeActions(record.actions??[]);
+export function prepareImportedHumanState(record:ImportRecord,currentReviews:Review[],currentActions:ReviewAction[],localContext?:ReviewContext){
+ const from=record.reviewContext?.purpose??'undeclared';
+ const incomingReviews=switchReviewPurpose(decodeReviews(JSON.stringify({version:1,items:record.reviews})),record.key,from,localContext?.purpose??from),incomingActions=decodeActions(record.actions??[]);
  if(incomingReviews.some(v=>v.key!==record.key)||incomingActions.some(a=>a.key!==record.key))throw Error('人工复核或处理项不属于当前材料');
  const reviews=[...currentReviews,...incomingReviews.filter(v=>!currentReviews.some(x=>x.key===v.key&&x.dimension===v.dimension))];
  if(reviews.length>500)throw Error('本机复核已满500条；请先导出并清理，当前材料未被替换');
@@ -120,15 +133,17 @@ export function mergeImportedReviews(current: Review[], record: ImportRecord) {
 }
 export function reportMarkdown(key: string,text: string,result: EvaluationResult,items: Review[],source: string, actions: ReviewAction[]=[],context?:ReviewContext) {
   const r=reviewReport(key,text,result,items),reviews=r.reviews,calibration=calibrationSummary(key,items);
+  const match=indexSource(text);
   const ownActions=actions.filter(a=>a.key===key),open=ownActions.filter(a=>a.status==='open');
   return ['# 文本评测复核报告','',`来源：${source}`,`原记录声明的模型：${result.meta.model}；${result.meta.time_basis==='import-time'?'导入时间（未声明外部运行时间）':'原记录时间声明'}：${result.meta.at}`,
     '', '## 人工复核汇总统计',`支持 ${calibration.supported} 项 · 存疑 ${calibration.disputed} 项 · 需上下文 ${calibration.context} 项（已复核 ${calibration.reviewed}/5）`,calibration.priority.length?'优先校准维度：'+calibration.priority.map(id=>DIMENSIONS[id].labelZh).join('、'):'尚无存疑或待上下文维度；不代表裁判准确。','这些是本机人工判断分布，不是模型准确率或发布结论。', '', '## 未解决事项', ...(open.length?open.map(a=>`- [ ] ${DIMENSIONS[a.dimension].labelZh} · ${ACTION_KINDS[a.kind]}：${a.text}`):['暂无未完成处理项；这不代表内容通过或评语正确。']),
     ...reviews.filter(v=>v.state==='unsupported'||v.state==='needs_context').map(v=>`- ${DIMENSIONS[v.dimension].labelZh}：${REVIEW_STATES[v.state]}${v.note?'；'+v.note:''}`),
     '', '## 材料用途与标准适用性',...contextMarkdown(context),'', '## 复核概况',
     `原始五维均分：${result.overall.toFixed(2)} / 5（未被复核改写）`,
-    ...(applicableReferenceLabel(result,context?.judgments)?[applicableReferenceLabel(result,context?.judgments)!,'适用性来源：当前模型记录的单篇复核声明；仅剔除明确不适用，需上下文与未声明仍保留。']:[]),
+    ...(!pendingDimensions(context).length&&applicableReferenceLabel(result,context?.judgments)?[applicableReferenceLabel(result,context?.judgments)!,'适用性来源：当前模型记录的单篇复核声明；仅剔除明确不适用，需上下文与未声明仍保留。']:[]),
     `已复核 ${reviews.filter(x=>x.state!=='unreviewed').length}/5；存疑 ${reviews.filter(x=>x.state==='unsupported').length}；待补上下文 ${reviews.filter(x=>x.state==='needs_context').length}`,'',
-    ...SCORED_DIMENSIONS.flatMap(id=>{const d=result.dimensions.find(d=>d.id===id)!,v=reviews.find(x=>x.dimension===id),gloss=commentGloss(d);return [`## ${DIMENSIONS[id].labelZh} · ${d.score}/5`,`原评语：${d.comment}`,...(gloss?['',`评语释义（随记录提供）：${gloss}`]:[]),'',...d.evidence.map(q=>`引用：${q}`),'',`复核：${REVIEW_STATES[v?.state??'unreviewed']}`,`人工参考分：${v?.humanScore===undefined?'未填写':v.humanScore+'/5'}；人工−模型差：${v?.humanScore===undefined?'暂无':v.humanScore-d.score}（人工参考不是金标）`,`备注：${v?.note||'未填写'}`,''];}),
+    ...SCORED_DIMENSIONS.flatMap(id=>{const d=result.dimensions.find(d=>d.id===id)!,v=reviews.find(x=>x.dimension===id),gloss=commentGloss(d);return [`## ${DIMENSIONS[id].labelZh} · ${d.score}/5`,`原评语：${d.comment}`,...(gloss?['',`评语释义（随记录提供）：${gloss}`]:[]),'',...d.evidence.map((q,i)=>`引用：${q}（${match(q).status(v?.anchors?.[i])}）`),'',`复核：${REVIEW_STATES[v?.state??'unreviewed']}`,`人工参考分：${v?.humanScore===undefined?'未填写':v.humanScore+'/5'}；人工−模型差：${v?.humanScore===undefined?'暂无':v.humanScore-d.score}（人工参考不是金标）`,`备注：${v?.note||'未填写'}`,''];}),
+    ...reviews.flatMap(v=>v.previous?.map(p=>`- 此前复核（${PURPOSES[p.purpose]}，不计入当前判断）· ${DIMENSIONS[v.dimension].labelZh} · ${REVIEW_STATES[p.state]}${p.note?' · '+p.note:''}` )??[]),
     ...(ownActions.some(a=>a.status==='done')?['## 已完成处理项',...ownActions.filter(a=>a.status==='done').map(a=>`- [x] ${ACTION_KINDS[a.kind]}：${a.text}`),'完成处理不代表重新评测，原始分数未改变。']:[]),
     '## 原文',text,'','## 边界',...r.limits.map(x=>'- '+x),'本报告记录人工复核，不授予自动发布许可。'].join('\n');
 }

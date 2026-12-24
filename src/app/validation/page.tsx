@@ -14,6 +14,7 @@ export default function ValidationPage() {
       </div>
       <section className="replay-panel">
         <h2>这次校验能支持什么</h2>
+        <Link href="/?sample=e06&dimension=structure#diary-judge" className="diary-link">复盘裁判的分歧　4 → 1 → 4 ↓</Link>
         <p>
           模型：{consistency.model} · 记录于 {consistency.at.slice(0, 10)} ·{" "}
           {consistency.items.length} 条作者标注样本，每条 {consistency.runs}{" "}

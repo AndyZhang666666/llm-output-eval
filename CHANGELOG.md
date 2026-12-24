@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2026-12-24 · 核对引文、用途与裁判分歧
+
+- 同一句话出现多次时并列上下文。人工选定位置后才标注段落。引文太短和未找到分别提示。Markdown 标记定位状态，JSON 可恢复。
+- 开场与完整短篇分别保留复核、人工参考分及适用性说明。新用途有待确认项目时暂停显示剔除后的均分。模型原分不变。
+- 单独回放 G18 的三次历史记录，可对照引文和评语、选择处理办法并下载复盘。手机查看引文时保留当前评语，官网试判需明确确认。
+- 执行 `npm run test:core` 后，可对静态站执行 `TEST_URL=站点地址 node scripts/test-review-decisions-browser.mjs`。地址需以斜杠结尾。本地需安装 Chrome 和 Playwright，或以 `PLAYWRIGHT_MODULE` 指定 Playwright 路径。
+
 ## 2026-11-25
 
 Documented the e06 quote review, separate human verdicts and the scope of historical judge validation. The original guides remain available at their release commit.

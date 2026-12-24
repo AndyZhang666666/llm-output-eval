@@ -8,6 +8,10 @@ Audit model scores against source text and keep human judgments separate.
 
 A Chinese scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Choose **Locate quotation** to find the unfinished sentence. Would that score be fair if the author intended an opening?
 
+[Replay a disagreement · G18](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure&lang=en#diary-judge). The same diary received coherence scores of **4, 1 and 4**. Choose a hypothesis, compare the judge’s comments and quotations, then export a proposed handling rule. This exercise uses [three saved runs](validation/results/consistency.json) and leaves the review workspace untouched.
+
+Repeated lines now require a reviewer to choose an occurrence or leave it unresolved. Findings are scoped to a writing brief. A JSON export restores those choices in another browser.
+
 ![Historical e06 review showing the structure score and its highlighted source sentence](docs/screenshots/e06-quote.jpg)
 
 [Original 16:9 capture and provenance](https://github.com/AndyZhang666666/AndyZhang666666/blob/4aefc9a95d9ee1e4d9be3c4e159f8d1c4612904a/docs/editorial/projects/eval.md)

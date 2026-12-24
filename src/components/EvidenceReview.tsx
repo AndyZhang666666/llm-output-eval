@@ -1,6 +1,7 @@
 "use client";
+import { PURPOSES } from "@/lib/review-context";
 import { DIMENSIONS } from "@/lib/dimensions";
-import { locateEvidence } from "@/lib/evidence";
+
 import {
   REVIEW_STATES,
   downloadJson,
@@ -25,9 +26,9 @@ export function EvidenceReview({
   sourceLabel,
   conditions,
   importMeta,
-  showContext = true,
   compact = false,
   trial,
+  children,
 }: {
   recordKey: string;
   sourceText: string;
@@ -37,9 +38,9 @@ export function EvidenceReview({
   sourceLabel?: string;
   conditions?: ComparisonConditions;
   importMeta?:Pick<ImportRecord,'transport'>;
-  showContext?: boolean;
   compact?: boolean;
   trial?: ReviewState;
+  children?:React.ReactNode;
 }) {
   const { items, ready, notice } = useReviews();
   const current = items.find(
@@ -47,7 +48,6 @@ export function EvidenceReview({
     ),
     state = current?.state ?? "unreviewed",
     note = current?.note ?? "";
-  const located = quote ? locateEvidence(sourceText, quote) : null;
   const selected = result.dimensions.find((d) => d.id === dimension)!;
   const count = items.filter(
     (x) => x.key === recordKey && x.state !== "unreviewed",
@@ -56,6 +56,7 @@ export function EvidenceReview({
   function update(nextState: ReviewState, nextNote: string, humanScore = current?.humanScore) {
     const prior = currentReviews();
     const entry: Review = {
+      anchors: current?.anchors, previous: current?.previous,
       key: recordKey,
       dimension,
       state: nextState,
@@ -82,34 +83,7 @@ export function EvidenceReview({
         当前维度：{DIMENSIONS[dimension].labelZh} · 原评分 {selected.score}
         /5。可点击右侧引用切换定位。
       </p></>}
-      {compact && <h3>你的复核</h3>}
-      {located && showContext ? (
-        <>
-          <p className="evidence-context">
-            {sourceText.slice(Math.max(0, located.start - 60), located.start)}
-            <mark data-evidence-match>
-              {sourceText.slice(located.start, located.end)}
-            </mark>
-            {sourceText.slice(located.end, located.end + 100)}
-          </p>
-          <p className="replay-note">
-            {located.method === "exact"
-              ? "逐字定位"
-              : "按标点、空白和大小写归一定位"}{" "}
-            ·{" "}
-            {located.matches > 1
-              ? located.matches + "处匹配，显示第1处"
-              : "1处匹配"}
-            。找到引用不等于评语成立。
-          </p>
-        </>
-      ) : !located ? (
-        <p className="review-empty">
-          {quote
-            ? "这条原始引用无法在当前原文中定位，请核查原始记录。"
-            : "此维度没有可定位引用，仍可记录“证据不足”或需要上下文。"}
-        </p>
-      ) : <p className="replay-note">引用已在原文中标出，仍需判断它是否支持原评语。</p>}
+
       {!compact && <blockquote>{selected.comment || "原记录没有评语。"}</blockquote>}
       {trial&&ready&&<div className="scope-trial">
         <p>官网试玩 · {REVIEW_STATES[trial]}</p>
@@ -119,6 +93,11 @@ export function EvidenceReview({
             update(trial,note);
           }}>确认记入这条复核</button>}
       </div>}
+      {children}
+      {current?.previous?.length&&<details className="other-reviews">
+        <summary>{state==='unreviewed'?'当前用途待复核 · ':''}查看其他用途下的判断</summary>
+        {current.previous.map(p=><p key={p.purpose}>{PURPOSES[p.purpose]} · {REVIEW_STATES[p.state]} {p.note} {p.humanScore!==undefined&&'参考分 '+p.humanScore+'/5'}</p>)}
+      </details>}
       <fieldset className="review-decisions" disabled={!ready}>
         <legend>你的复核判断</legend>
           {Object.entries(REVIEW_STATES).map(([key, label]) => (
@@ -143,11 +122,11 @@ export function EvidenceReview({
           const value=e.target.value===''?undefined:Number(e.target.value);
           // Passing undefined must clear this optional field rather than using the default.
           const prior=currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension));
-          store([...prior,{key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
+          store([...prior,{anchors:current?.anchors,previous:current?.previous,key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
         }}><option value="">未填写</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label>
         <p>模型原分 {selected.score}/5 · 人工参考 {current?.humanScore===undefined?'未填写':current.humanScore+'/5'} · 人工−模型 {current?.humanScore===undefined?'暂无':(current.humanScore-selected.score>0?'+':'')+(current.humanScore-selected.score)}</p>
         <small>状态与参考分分别记录；填分不等于证据已支持。撤回不改原分或独立处理项。</small>
-        <ConfirmReviewAction disabled={!current} label="撤回本维度人工层" title="撤回当前维度的人工判断？" detail="将移除这一维的复核状态、备注与人工参考分。模型原分、独立处理事项和其他维度保持。" confirmLabel="确认撤回本维度" onConfirm={()=>store(currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension)))}/>
+        <ConfirmReviewAction disabled={!current} label="撤回本维度人工层" title="撤回当前维度的人工判断？" detail="将移除这一维所有用途的复核状态及引文位置、备注与人工参考分。模型原分、独立处理事项和其他维度保持。" confirmLabel="确认撤回本维度" onConfirm={()=>store(currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension)))}/>
       </details>
       <ActionList key={recordKey+dimension} recordKey={recordKey} dimension={dimension} evidence={quote} canAdd={state==='unsupported'||state==='needs_context'} showAll/>
       <p className="replay-note" role="status">

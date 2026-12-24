@@ -8,6 +8,10 @@
 
 主角刚看清对方的胸牌，故事就断了。历史裁判给结构完整性打了 **2/5**。点击「定位到原文」找到断句。如果作者交来的是开场，这条扣分理由还成立吗？
 
+[试一条有分歧的历史记录 · G18](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure#diary-judge)。同一篇日记，剧情连贯性三次分别得到 **4、1、4**。先猜原因，再比较评语、引文和五维分数，最后选一种处理方式，下载自己的复盘。回放来自[已保存的运行](validation/results/consistency.json)，不会调用模型或改写复核记录。
+
+如果一句话出现多次，先比对场景再选位置。用途从开场改为完整短篇时，旧的适用性说明留在原用途里。切回即可查看。Markdown 便于阅读，JSON 能在另一浏览器恢复定位和复核。
+
 ![e06 历史评测界面，结构得分和评语引用的原句同时可见](docs/screenshots/e06-quote.jpg)
 
 [16:9 原始截图与拍摄记录](https://github.com/AndyZhang666666/AndyZhang666666/blob/4aefc9a95d9ee1e4d9be3c4e159f8d1c4612904a/docs/editorial/projects/eval.md)

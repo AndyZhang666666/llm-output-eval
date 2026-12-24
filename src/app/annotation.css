@@ -80,3 +80,85 @@ html[lang=en] .editor-translation {display:none}
 }
 @media(max-width:355px){.eval-shell .eval-header a:has(.eval-wordmark){display:none}.eval-header .lab-index .eval-nav {left:0}.current-material .choose-material {max-width:114px}}
 @media(prefers-reduced-motion:no-preference){.source-document:focus mark{animation:proof-locate .36s ease-out}@keyframes proof-locate{from{background:#febc68}to{background:#ffe4b7}}}
+
+/* A quotation can belong to more than one scene. */
+.citation-picker { margin:12px 0 22px; border-top:2px solid var(--eval-accent);font-size:14px;line-height:1.6 }
+.citation-picker p { padding:10px 0;font-weight:600 }
+.citation-picker>button { width:100%;display:grid;grid-template-columns:minmax(64px,auto) 1fr;gap:12px;text-align:left;align-items:baseline;padding:12px 8px;border-top:1px solid var(--eval-line);overflow-wrap:anywhere }
+.citation-picker b { font-size:12px; color:var(--eval-accent); font-variant-numeric:tabular-nums }
+.citation-picker>button[aria-pressed=true] { box-shadow:inset 3px 0 var(--eval-accent);background:#f6eee3 }
+.citation-picker mark { color:inherit;background:#ffe4b7 }
+.citation-picker>div { display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:44px;border-top:1px solid var(--eval-line) }
+.citation-picker>div button { min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--eval-accent) }
+@media (prefers-reduced-motion:no-preference) {
+ .citation-picker button { transition:background-color .16s,transform .14s }
+ .citation-picker button:active { transform:scale(.988) }
+}
+.prior-scope,.other-reviews {border-left:2px solid var(--eval-line);padding-left:12px;color:var(--eval-muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere;margin-bottom:10px}
+.other-reviews summary {min-height:44px;align-content:center;cursor:pointer}
+.eval-main .eval-summary:has(.diary-link) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.diary-link,.judge-source summary,.diary a,.diary-again {display:inline-flex;align-items:center;min-height:36px;font-size:13px;color:var(--eval-accent);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.judge-source {margin:0 0 6px}
+
+.quote-context {font-size:14px;line-height:1.55;color:var(--eval-muted);overflow-wrap:anywhere;max-height:100px;overflow:auto}
+.diary {margin:32px 0 20px;border-block:2px solid var(--eval-ink);font-size:15px;line-height:1.6;scroll-margin-top:0}
+.diary summary {display:flex;align-items:center;gap:8px 24px;font-weight:650;font-size:clamp(18px,2vw,26px);padding:22px 0;cursor:pointer}
+.diary summary span,.diary small {font:13px/1.6 ui-monospace,monospace;letter-spacing:.015em;color:var(--eval-muted)}
+.diary summary span {color:var(--eval-accent)}
+.diary summary::after {content:'+';color:var(--eval-accent);margin-left:auto}
+.diary[open] summary::after {content:'−'}
+.diary-columns {display:grid;grid-template-columns:1fr 1fr;gap:4%;margin-bottom:30px}
+.diary blockquote {font:17px/1.9 Georgia,'Songti SC',serif;margin:14px 0 20px}
+.diary mark {background:#ffe4b7;color:inherit;box-shadow:inset 0 -2px #ab471d}
+.diary-runs {display:grid;grid-template-columns:repeat(3,1fr)}
+.diary button {min-height:44px;cursor:pointer;padding:8px 12px}
+.diary-runs button {text-align:left;border-top:1px solid var(--eval-ink);border-left:1px solid var(--eval-line);font-size:12px}
+.diary-runs button:disabled {opacity:1;cursor:default}
+.diary-runs b {display:block;font-size:44px;line-height:1.25;font-weight:550;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.diary-runs button[aria-pressed=true],.diary-export {background:var(--eval-accent);color:white}
+.diary-runs button[aria-pressed=true] small {color:inherit}
+.diary-options {display:flex;flex-wrap:wrap;gap:6px}
+.diary h3 {font-size:17px;font-weight:600;margin-bottom:10px}
+.diary-options button {border:1px solid var(--eval-line);font-size:14px}
+.diary-options [aria-pressed=true] {background:var(--eval-ink);color:var(--eval-paper)}
+.diary p {margin:12px 0 18px}
+.diary-observation {padding:16px 16px 4px;background:var(--eval-paper)}
+@media (max-width:767px){
+ .diary summary {display:block}
+ .diary summary span {display:block}
+ .diary summary::after {padding-inline-start:8px}
+ .diary-columns {grid-template-columns:1fr;gap:18px}
+ .diary-options button {font-size:13px;padding-inline:8px}
+ .diary blockquote {font-size:16px;margin-block:8px;line-height:1.65}
+ .diary-runs b {font-size:32px}
+ .review-column .scope-trial {margin:8px 0;padding:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
+ .review-column .scope-trial p {margin:0}
+ .review-column .scope-exercise {margin:8px 0;padding:8px 0;border-bottom:0}
+ .review-column .scope-votes {margin:6px 0 0}
+ .review-column .scope-paths section p {font-size:13px}
+ .eval-header .eval-header-left>a {display:none}
+ .eval-main .eval-summary .review-progress progress {display:none}
+ .eval-main .eval-summary .review-progress {font-size:11px;white-space:normal}
+ .diary-link {font-size:12px;min-height:36px}
+ .review-column .quote-list>button {display:grid;grid-template-columns:1fr;gap:0}
+ .review-column .quote-list>button small {max-width:100%}
+}
+@media (prefers-reduced-motion:no-preference){
+ .diary button {transition:color .18s,background-color .18s,transform .14s}
+ .diary button:active {transform:translateY(1px)}
+ .diary mark {animation:proof-locate .32s ease-out}
+}
+.review-desk .dimension-nav>button span {text-wrap:balance}
+.review-desk .quote-list>button span,.review-desk .quote-list>button small {overflow-wrap:anywhere;min-width:0}
+.review-desk .quote-list>button small {flex:0 0 auto;max-width:45%}
+.review-desk .quote-list>button span {flex:1}
+.diary-runs small {letter-spacing:0}
+.diary-observation small {display:block;overflow-wrap:anywhere}
+@media(max-width:767px) {
+ .review-desk .quote-list>button small {max-width:100%}
+ .review-desk .dimension-nav>button {display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:4px}
+ .review-column .review-applicability .review-field {font-size:14px}
+ .eval-main .eval-summary:has(.diary-link) {column-gap:4px}
+ .diary-runs button {padding-inline:9px}
+ .diary-runs b {font-size:29px}
+}

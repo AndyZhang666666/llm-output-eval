@@ -20,3 +20,15 @@ writeFileSync('src/data/replay.json', JSON.stringify({
   model: report.model, recordedAt: report.at, items,
 }, null, 2) + '\n');
 console.log('PASS: 6 historical samples / 18 recorded runs; no invented scores or new API calls');
+
+// One teaching case, not pooled with the six workbench examples.
+const diary=gold.find(x=>x.id==='g18');
+const runs=report.items.find(x=>x.id==='g18').runs.map(r=>{
+  const d=r.dimensions.find(x=>x.id==='coherence');
+  assert.ok(d.evidence.every(q=>diary.text.includes(q)));
+  return {at:r.meta.at,model:r.meta.model,score:d.score,comment:d.comment,evidence:d.evidence,
+    scores:r.dimensions.map(x=>x.score)};
+});
+assert.deepEqual(runs.map(r=>r.score),[4,1,4]);
+assert.ok(runs.every(r=>r.model===runs[0].model));
+writeFileSync('src/data/g18.json',JSON.stringify({text:diary.text,runs},null,2)+'\n');
