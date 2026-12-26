@@ -6,7 +6,15 @@ Audit model scores against source text and keep human judgments separate.
 
 [中文](README.md) · [Review logic](src/lib/review.ts) · Local checks after installation: `npm run test:core`
 
-A Chinese scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Choose **Locate quotation** to find the unfinished sentence. Would that score be fair if the author intended an opening?
+A Chinese scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Select a brief, then choose **Locate quotation** to find the unfinished sentence. Would that score be fair if the author intended an opening?
+
+**Try the same passage under two briefs.** Select Full story, dispute the structure comment, record a cause, then switch to Opening. The count drops from 1/5 to 0/5. An opening may have no ending. A cut-off sentence still needs checking. Confirm just this earlier decision to reuse its opinion, cause, note and passage. Reassess the reference score and applicability separately. Unknown is also a valid choice. A portfolio trial stays tentative until confirmed.
+
+[Regression exercise](https://andyzhang666666.github.io/llm-output-eval/bad-cases/?lang=en) · [Compare saved records](https://andyzhang666666.github.io/llm-output-eval/compare/?lang=en)
+
+- The fictional exercise fixes a structural judgment and introduces a dialogue dispute. It writes no reviews. My disputes groups active review issues by dimension, including high-scoring comments.
+- Use one distinct record per side with identical source text, the same declared brief and the same non-empty `conditions.rubricId`. Select a dimension to inspect both comments. Missing reviews and requests for context stay separate. Different texts remain available for revision comparison. The comparison JSON includes a summary, recomputed from the records on restore.
+- Resolved means that the reviewer now supports a previously disputed dimension. This does not establish model improvement or causation. Check the model and prompt declarations separately.
 
 [Replay a disagreement · G18](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure&lang=en#diary-judge). The same diary received coherence scores of **4, 1 and 4**. Choose a hypothesis, compare the judge’s comments and quotations, then export a proposed handling rule. This exercise uses [three saved runs](validation/results/consistency.json) and leaves the review workspace untouched.
 

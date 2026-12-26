@@ -17,7 +17,8 @@ async function start(width,hash=''){
   p.setDefaultTimeout(5000);
   await p.route('**/*',r=>r.request().method()==='GET'&&new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());
   await p.goto(url+'?sample=e06&dimension=structure&viewpoint=unsupported'+hash,{waitUntil:'networkidle',timeout:45000});
-  await p.locator('.scope-trial button').waitFor({timeout:12000});
+  await p.locator('.brief-gate').waitFor({timeout:12000});
+  assert.equal(await p.locator('.review-decisions').count(),0);
   return p;
 }
 async function shot(p,name){
@@ -60,16 +61,18 @@ async function check(width){
     await shot(p,'picked');
     await p.locator('.quote-return').click();
   }
-  const purpose=p.getByLabel('模型记录的材料用途');
-  await purpose.selectOption('opening');
+  const purpose=label=>p.locator('.brief-options').getByRole('button',{name:label,exact:true}).click();
+  await purpose('开场 / 片段');
+  assert.match(await p.locator('.review-progress').innerText(),/0\/5/);
   await p.locator('.scope-trial button').click();
+  await p.locator('.cause-editor select').selectOption('standard');
   await p.locator('.review-applicability summary').click();
   await p.getByLabel('原判断适用性',{exact:true}).selectOption('not_applicable');
   await p.getByLabel('原判断适用性原因').fill('只交开场');
   await p.getByText('保存适用性说明',{exact:true}).click();
   const initial=await exported(p,/Markdown/);
   assert.match(initial,/适用维度参考均分 3.00/);
-  await purpose.selectOption('complete');
+  await purpose('完整短篇');
   await p.locator('.review-applicability').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
   await shot(p,'switch');
   const switched=await exported(p,/Markdown/);
@@ -78,8 +81,14 @@ async function check(width){
   const json=JSON.parse(await exported(p,/JSON/));
   assert.deepEqual(json.reviewContext.judgments,[]);
   assert.equal(json.reviews[0].state,'unreviewed');
+  await p.locator('.brief-history button').click();
+  assert.match(await p.locator('.review-progress').innerText(),/1\/5/);
+  const transferred=JSON.parse(await exported(p,/JSON/));
+  assert.equal(transferred.reviews[0].carriedFrom,'opening');
+  assert.equal(transferred.reviews[0].cause,'standard');
+  assert.deepEqual(transferred.originalResult,json.originalResult);
   await p.reload({waitUntil:'networkidle'});
-  await purpose.selectOption('opening');
+  await purpose('开场 / 片段');
   assert.equal((await p.locator('.review-progress').innerText()).includes('1/5'),true);
   assert.match(await exported(p,/Markdown/),/适用维度参考均分 3.00/);
   const input=importTemplate();
@@ -100,6 +109,41 @@ async function check(width){
   await enter(q,record);
   assert.match(await q.locator('.source-document').innerHTML(),/她向窗外喊：“<mark/);
   assert.match(await exported(q,/Markdown/),/第 2 段/);
+  await enter(q,transferred);
+  assert.match(await q.locator('.brief-history').innerText(),/确认沿用自/);
+  assert.equal(await q.locator('.cause-editor select').inputValue(),'standard');
+  await q.goto(url+'bad-cases/',{waitUntil:'networkidle'});
+  await q.locator('.regression-title button').first().click();
+  assert.equal(await q.locator('.outcome-row [data-change=introduced]').count(),0);
+  await q.locator('.regression-test button').click();
+  assert.equal(await q.locator('.outcome-row [data-change=introduced]').count(),1);
+  await shot(q,'regression');
+  await q.goto(url+'compare/',{waitUntil:'networkidle'});
+  for(const i of [0,1]){
+    const slot=q.locator('.comparison-slot').nth(i);
+    const source=importTemplate(),updatedAt='2026-12-23T11:00:00Z';
+    source.originalResult.meta.at='2026-12-24T14:00:0'+i+'Z';
+    const payload={...source,conditions:{rubricId:'test-v1',promptId:'test',temperature:0},
+      reviewContext:{purpose:'opening',judgments:[],updatedAt},
+      reviews:[{key:'fixture',dimension:'structure',state:i?'supported':'unsupported',note:'查看句末',updatedAt},
+        {key:'fixture',dimension:'pacing',state:i?'unsupported':'supported',note:'节奏',updatedAt}]};
+    await slot.locator('.comparison-material-details>summary').click();
+    await slot.locator('.import-panel>summary').click();
+    await slot.locator('textarea').fill(JSON.stringify(payload));
+    await slot.locator('button.primary').click();
+    await slot.locator('.import-panel:not([open])').waitFor({state:'attached'});
+    await slot.locator('.comparison-material-details>summary').click();
+  }
+  await q.locator('.outcome-line').waitFor();
+  await q.locator('.regression-board').scrollIntoViewIfNeeded();
+  await shot(q,'same-source');
+  assert.equal(await q.locator('.outcome-row [data-change=resolved]').count(),1);
+  assert.equal(await q.locator('.outcome-row [data-change=introduced]').count(),1);
+  assert.equal(await q.locator('.outcome-row [data-change=missing]').count(),3);
+  await q.locator('.outcome-row button').last().click();
+  assert.match(await q.locator('.comparison-comments h2').innerText(),/结构/);
+  const comparison=JSON.parse(await readDownload(q,()=>q.locator('.comparison-context button').click()));
+  assert.deepEqual(comparison.regression.counts,{resolved:1,introduced:1,missing:3,context:0,stable:0,persists:0});
   await p.close();await q.close();console.log('PASS',width);
 }
 try{

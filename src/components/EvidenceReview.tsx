@@ -90,7 +90,7 @@ export function EvidenceReview({
 
       {!compact && <blockquote>{selected.comment || "原记录没有评语。"}</blockquote>}
       {current&&<PriorReview review={current}/>}
-      {trial&&ready&&<div className="scope-trial">
+      {trial&&ready&&!current?.previous?.length&&<div className="scope-trial">
         <p>官网试玩 · {REVIEW_STATES[trial]}</p>
         {current&&state===trial?<span>与已记录判断一致</span>:
           <button type="button" onClick={()=>{

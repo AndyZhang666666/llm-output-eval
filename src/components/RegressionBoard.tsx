@@ -43,7 +43,7 @@ export function PairRegression({result,onPick,active}:{result:ReturnType<typeof 
 }
 
 const initial:Opinions={persona:'supported',coherence:'unsupported',dialogue:'supported',structure:'unsupported'};
-const revised:Opinions={persona:'supported',coherence:'unsupported',dialogue:'unsupported',pacing:'supported',structure:'supported'};
+const revised:Opinions={persona:'supported',coherence:'unsupported',pacing:'supported',structure:'supported'};
 
 export function DisputeLab(){
  const en=useEnglish(),library=useLibrary(),reviews=useReviews(),contexts=useReviewContexts();

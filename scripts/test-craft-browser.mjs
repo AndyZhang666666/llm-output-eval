@@ -23,6 +23,7 @@ async function screenshot(width,file){await page.setViewportSize({width,height:1
 try{
  await page.goto(url+'?sample=e06&dimension=structure',{waitUntil:'networkidle'});
  await page.getByRole('button',{name:'切换 / 带入材料'}).click();await chooser().waitFor();await closeChooser();
+ await page.locator('.brief-options').getByRole('button',{name:'完整短篇',exact:true}).click();
  const originalScore=await page.locator('.current-dimension>strong').innerText();
  await quoteButton().click();assert.ok((await page.locator('[data-source-match]').innerText()).length>0);
  await page.getByRole('radio',{name:'证据不足或评语存疑',exact:true}).check();
