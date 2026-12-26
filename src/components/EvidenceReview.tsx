@@ -1,9 +1,10 @@
 "use client";
-import { PURPOSES } from "@/lib/review-context";
+import Link from "next/link";
+import { PriorReview, useEnglish, causesEn } from "./ReviewBrief";
 import { DIMENSIONS } from "@/lib/dimensions";
 
 import {
-  REVIEW_STATES,
+  CAUSES, type Cause, REVIEW_STATES,
   downloadJson,
   reviewReport,
   type Review,
@@ -43,6 +44,7 @@ export function EvidenceReview({
   children?:React.ReactNode;
 }) {
   const { items, ready, notice } = useReviews();
+  const en=useEnglish();
   const current = items.find(
       (x) => x.key === recordKey && x.dimension === dimension,
     ),
@@ -53,7 +55,7 @@ export function EvidenceReview({
     (x) => x.key === recordKey && x.state !== "unreviewed",
   ).length;
   const store = storeReviews;
-  function update(nextState: ReviewState, nextNote: string, humanScore = current?.humanScore) {
+  function update(nextState: ReviewState, nextNote: string, cause:Cause|null=current?.cause??null, humanScore:number|null=current?.humanScore??null) {
     const prior = currentReviews();
     const entry: Review = {
       anchors: current?.anchors, previous: current?.previous,
@@ -61,7 +63,9 @@ export function EvidenceReview({
       dimension,
       state: nextState,
       note: nextNote.slice(0, 500),
-      ...(humanScore === undefined ? {} : {humanScore}),
+      ...(humanScore === null ? {} : {humanScore}),
+      ...(cause&&['unsupported','needs_context'].includes(nextState)?{cause}:{}),
+      ...(current?.carriedFrom&&nextState===state&&nextNote===note&&cause===(current.cause??null)?{carriedFrom:current.carriedFrom}:{}),
       updatedAt: new Date().toISOString(),
     };
     store(
@@ -85,6 +89,7 @@ export function EvidenceReview({
       </p></>}
 
       {!compact && <blockquote>{selected.comment || "原记录没有评语。"}</blockquote>}
+      {current&&<PriorReview review={current}/>}
       {trial&&ready&&<div className="scope-trial">
         <p>官网试玩 · {REVIEW_STATES[trial]}</p>
         {current&&state===trial?<span>与已记录判断一致</span>:
@@ -94,17 +99,22 @@ export function EvidenceReview({
           }}>确认记入这条复核</button>}
       </div>}
       {children}
-      {current?.previous?.length&&<details className="other-reviews">
-        <summary>{state==='unreviewed'?'当前用途待复核 · ':''}查看其他用途下的判断</summary>
-        {current.previous.map(p=><p key={p.purpose}>{PURPOSES[p.purpose]} · {REVIEW_STATES[p.state]} {p.note} {p.humanScore!==undefined&&'参考分 '+p.humanScore+'/5'}</p>)}
-      </details>}
       <fieldset className="review-decisions" disabled={!ready}>
         <legend>你的复核判断</legend>
           {Object.entries(REVIEW_STATES).map(([key, label]) => (
             <label key={key} data-selected={state===key}><input type="radio" name={'review-state-'+recordKey+'-'+dimension} checked={state===key} onChange={()=>update(key as ReviewState,note)}/><span>{key==='unreviewed'?'尚不能判断':label}</span></label>
           ))}
       </fieldset>
-      {(state==='unsupported'||state==='needs_context')&&<a className="scope-next" href="/demos/filing-eval/?sample=f05">如果每句话都对，却漏掉了关键限制呢？去核对一份公告 ↗</a>}
+      {(state==='unsupported'||state==='needs_context')&&<div className="cause-editor" data-zh="">
+        <label className="review-field">{en?'What needs fixing?':'争议出在哪里？'}
+          <select value={current?.cause??''} onChange={e=>update(state,note,(e.target.value||null) as Cause|null)}>
+            <option value="">{en?'Unclassified':'暂未归因'}</option>
+            {Object.entries(en?causesEn:CAUSES).map(([id,[label]])=><option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        {current?.cause&&<p role="status">{(en?causesEn:CAUSES)[current.cause][1]}</p>}
+        <Link href="/bad-cases/">{en?'Check regressions by dimension':'按维度复查争议与回归'} ↗</Link>
+      </div>}
       <label className="review-field">
         修改建议或复核备注
         <textarea
@@ -120,15 +130,14 @@ export function EvidenceReview({
         <summary>人工参考分与撤回 <span>{current?.humanScore===undefined?'选填 · 不改变模型原分':current.humanScore+' / 5'}</span></summary>
         <label className="review-field">人工参考分（选填，不是金标）<select aria-label="人工参考分" disabled={!ready} value={current?.humanScore ?? ''} onChange={e=>{
           const value=e.target.value===''?undefined:Number(e.target.value);
-          // Passing undefined must clear this optional field rather than using the default.
-          const prior=currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension));
-          store([...prior,{anchors:current?.anchors,previous:current?.previous,key:recordKey,dimension,state,note,...(value===undefined?{}:{humanScore:value}),updatedAt:new Date().toISOString()}]);
+          update(state,note,current?.cause??null,value??null);
         }}><option value="">未填写</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label>
         <p>模型原分 {selected.score}/5 · 人工参考 {current?.humanScore===undefined?'未填写':current.humanScore+'/5'} · 人工−模型 {current?.humanScore===undefined?'暂无':(current.humanScore-selected.score>0?'+':'')+(current.humanScore-selected.score)}</p>
         <small>状态与参考分分别记录；填分不等于证据已支持。撤回不改原分或独立处理项。</small>
         <ConfirmReviewAction disabled={!current} label="撤回本维度人工层" title="撤回当前维度的人工判断？" detail="将移除这一维所有用途的复核状态及引文位置、备注与人工参考分。模型原分、独立处理事项和其他维度保持。" confirmLabel="确认撤回本维度" onConfirm={()=>store(currentReviews().filter(x=>!(x.key===recordKey&&x.dimension===dimension)))}/>
       </details>
       <ActionList key={recordKey+dimension} recordKey={recordKey} dimension={dimension} evidence={quote} canAdd={state==='unsupported'||state==='needs_context'} showAll/>
+      {(state==='unsupported'||state==='needs_context')&&<a className="scope-next" href="/demos/filing-eval/?sample=f05">如果每句话都对，却漏掉了关键限制呢？去核对一份公告 ↗</a>}
       <p className="replay-note" role="status">
         {notice}
       </p>

@@ -1,0 +1,39 @@
+/* The brief belongs to the whole record. Keep the score and evidence in view. */
+.brief-rail {
+  display:flex; align-items:center; gap:6px 22px; flex-wrap:wrap;
+  border-top:1px solid var(--eval-line); padding:10px 0;
+  font-size:14px; line-height:1.55;
+}
+.brief-options,.brief-pending {display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.brief-options strong {margin-right:8px}
+.brief-rail>p {color:var(--eval-muted);flex:1 1 290px;text-wrap:pretty;margin:0}
+.brief-rail button,.brief-history button,.brief-gate button {
+  font:inherit; padding:7px 12px; min-height:44px; cursor:pointer;
+  color:var(--eval-ink); background:transparent; border:1px solid var(--eval-line);
+}
+.brief-options button[aria-pressed=true],.brief-history button {background:var(--eval-ink);color:var(--eval-paper)}
+.brief-options button:hover,.brief-history button:hover,.brief-gate button:hover {border-color:var(--eval-accent)}
+.brief-pending {flex:1 0 100%;color:var(--eval-accent);font-weight:600}
+.brief-pending button {border:0;text-decoration:underline;text-underline-offset:4px}
+.brief-gate,.brief-history,.cause-editor {
+  font-size:14px; line-height:1.6; padding:12px 0;
+  margin:10px 0;border-block:1px solid var(--eval-line);overflow-wrap:anywhere;
+}
+.brief-history strong,.cause-editor p {color:var(--eval-accent)}
+.brief-history summary,.brief-lesson summary,.cause-editor a {display:flex;align-items:center;cursor:pointer;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.brief-history details div {display:grid;gap:6px;border-left:2px solid var(--eval-line);padding-left:14px;margin-top:8px}
+.brief-history button {justify-self:start}
+.brief-history small {font-size:13px;color:var(--eval-muted)}
+.brief-history p,.cause-editor p {margin:4px 0;font-size:14px}
+.cause-editor .review-field {margin-top:0}
+@media(max-width:767px){
+ .brief-rail {font-size:13px;padding:6px 0 10px;gap:5px}
+ .brief-options {display:grid;grid-template-columns:1fr 1.2fr .7fr .98fr;width:100%;text-align:center}
+ .brief-options strong {grid-column:1/-1;text-align:left}
+ .brief-options button {padding:4px 1px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+ .brief-gate button {width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .brief-rail button,.brief-history button,.brief-gate button {transition:color .15s,background-color .15s,transform .1s}
+ .brief-rail button:active,.brief-history button:active,.brief-gate button:active {transform:scale(.98)}
+}

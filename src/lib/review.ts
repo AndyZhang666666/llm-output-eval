@@ -142,9 +142,9 @@ export function reviewReport(
   return {
     version: 1,
     recordKey: key,
+    reviews: items.filter((x) => x.key === key),
     sourceText,
     originalResult: result,
-    reviews: items.filter((x) => x.key === key),
     limits: [
       "复核为访客在本机记录的判断，不改动原始评分或历史校验指标",
       "引用定位允许标点、空白与大小写归一；定位成功不等于论证成立",
