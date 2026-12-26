@@ -248,6 +248,7 @@ function EvaluateWorkspace({initialQuery}:{initialQuery:string}){
  </div>}
  <ReviewReportActions disabled={!reviews.ready} canClear={mine.length>0} onMarkdown={()=>requestReport('md')} onJson={()=>requestReport('json')} onClear={()=>storeReviews(reviews.items.filter(r=>r.key!==key))}/>
  </>:<div className="review-empty">{busy?'等待本次返回，不展示旧分数。':'当前原文没有有效评测。请导入匹配的结果，或配置接口后明确发起评测；原文不会被历史样本替换。'}</div>}</section></div></div>
+ <Link className="regression-link" href="/bad-cases/">{en?"Can a fix introduce a new dispute? Try a regression check →":"解决一条争议，会不会带来另一条？做一次回归对照 →"}</Link>
  <DiaryJudge/>
  <section className="calibration-strip" aria-label="裁判校准总览"><strong>裁判校准</strong>
  {groups.map(g=>g.rows.length?<button key={g.label} disabled={busy} onClick={()=>inspect(g.rows[0])}>{g.label} <b>{g.rows.length}</b> ↗</button>:<span key={g.label}>{g.label} <b>0</b></span>)}

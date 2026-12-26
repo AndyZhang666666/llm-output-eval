@@ -1,4 +1,6 @@
 "use client";
+import {PairRegression} from './RegressionBoard';
+import {compareReviews} from '@/lib/regression';
 import {useEffect,useState} from 'react';
 import {currentContexts,useReviewContexts,mergeReviewContext} from '@/lib/context-store';
 import {PURPOSES,APPLICABILITY} from '@/lib/review-context';
@@ -53,7 +55,11 @@ export function SavedCompare(){
   try{saveLibraryRecords(value.sides.flat());}catch(e){message+=' '+(e as Error).message+'；本次两侧暂留本页，资料库未写入任何一半，仍可导出完整对照。';}
   for(const record of value.sides.flat())mergeReviewContext(record.key,record.reviewContext);storeReviews(human.reviews);storeActions(human.actions);setA(value.sides[0]);setB(value.sides[1]);setNameA(value.labels[0]);setNameB(value.labels[1]);setMessage(message);
  }
- function report(){return {version:1,kind:'saved-results-comparison',labels:[nameA,nameB],sides:[a,b].map(records=>records.map(r=>({...r,reviewContext:currentContexts()[r.key]||r.reviewContext,reviews:currentReviews().filter(v=>v.key===r.key),actions:currentActions().filter(v=>v.key===r.key)}))),warnings,limits:['只描述保存的记录，不宣称显著性、因果改善或发布许可','相同原文的重复记录也不代表受控独立实验','条件来自用户和文件声明，未作认证']};}
+ function scoped(side:ImportRecord[]){
+  return side.map(r=>({...r,reviewContext:contexts.items[r.key]||r.reviewContext}));
+ }
+ const regression=compareReviews(scoped(a),scoped(b),reviews.items);
+ function report(){return {version:1,regression,kind:'saved-results-comparison',labels:[nameA,nameB],sides:[a,b].map(records=>records.map(r=>({...r,reviewContext:currentContexts()[r.key]||r.reviewContext,reviews:currentReviews().filter(v=>v.key===r.key),actions:currentActions().filter(v=>v.key===r.key)}))),warnings,limits:['只描述保存的记录，不宣称显著性、因果改善或发布许可','相同原文的重复记录也不代表受控独立实验','条件来自用户和文件声明，未作认证']};}
  return <><div className="eval-intro"><h1>两份结果，<br/>哪些差异值得改？</h1><p>用自己的已评测结果对照原文、理由和人工分歧。无需Key，不重新调用模型；原始记录不会被改写。</p></div>
  <p className="replay-note" role="status">{workspaceReady?'对照进度暂存本标签页；原始记录与人工判断仍分别保存。':'正在恢复本标签页对照草稿…'}</p><ComparisonImport disabled={!workspaceReady} onImport={restoreComparison}/>
  <div className="saved-compare-inputs">{sides.map(side=><section className="comparison-slot" key={side.letter} aria-label={'版本'+side.letter+'资料'}><div className="slot-title"><b>{side.letter}</b><label>版本名称<input disabled={!workspaceReady} value={side.label} maxLength={80} onChange={e=>side.setName(e.target.value)}/></label></div>
@@ -64,6 +70,10 @@ export function SavedCompare(){
  <p role="status" className="replay-note">{[message,library.notice,...[reviews.notice,actionState.notice].filter(n=>/不可用|暂留|无法恢复|未被覆盖/.test(n))].filter(Boolean).join(' ')}</p>
  {!complete&&<div className="compare-await"><b>先选两份结果。</b><p>可以直接导入两份现有复核JSON。没有评测结果？先用自己的文本生成外部任务包，或体验一组历史对照。</p><Link href="/#my-text">用我的文本开始 →</Link></div>}
  {complete&&statsA&&statsB&&<>
+ <PairRegression result={regression} active={dimension} onPick={id=>{
+  setDimension({signature,id});
+  requestAnimationFrame(()=>document.querySelector('.comparison-comments')?.scrollIntoView({block:'start'}));
+ }}/>
  <p className="priority-note" role="status">优先展开：{DIMENSIONS[recommended].labelZh}。先看人工存疑／待上下文，再看人机分差和模型最大分差；可随时手动切换。</p>
  <section className="comparison-context"><h2>{same?'同一原文的不同观察。':'不同版本，先核对比较条件。'}</h2><p>{same?'原文相同，分差可能来自模型和运行条件；不能当成改稿收益。':'高分不直接等于更值得采用；先看修改区域、评语依据和你自己的复核。'}</p>{a[0].key===b[0].key&&<p>两侧选择了同一份原始记录，不能充当两次独立评测。</p>}{warnings.length>0?<ul>{warnings.map(w=><li key={w}>{w}</li>)}</ul>:<p>两侧声明条件一致；仅为声明，未独立认证，仍不构成受控实验。</p>}<p>{a.length>1||b.length>1?'重复记录按保存内容汇总均值与最小～最大值。极差不是置信区间，也不检验显著性。':'每侧只有一次观察，不能据此判断稳定性或统计显著性。'}</p><button onClick={()=>downloadJson(report(),'eval-saved-comparison.json')}>导出本次对照</button></section>
  <div className="comparison-table"><table><caption>五维原始观察 · 分差=B−A，只描述所选记录</caption><thead><tr><th>维度</th><th>{nameA||'版本A'}</th><th>{nameB||'版本B'}</th><th>分差</th></tr></thead><tbody>{SCORED_DIMENSIONS.map((id,i)=><tr key={id}><th><button aria-pressed={dimension===id} onClick={()=>setDimension({signature,id})}>{DIMENSIONS[id].labelZh}</button></th><td>{a.length===1?statsA.stats[i].mean:formatRange(statsA.stats[i])}</td><td>{b.length===1?statsB.stats[i].mean:formatRange(statsB.stats[i])}</td><td>{(statsB.stats[i].mean-statsA.stats[i].mean).toFixed(2)}</td></tr>)}</tbody></table></div>

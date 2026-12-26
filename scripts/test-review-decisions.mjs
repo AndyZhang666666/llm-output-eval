@@ -66,3 +66,17 @@ test('a transfer confirms one decision only, preserves provenance and never copi
  assert.throws(()=>parseReviewImport(JSON.stringify({...payload,reviews:[{...carried,cause:'bad'}]})));
  assert.throws(()=>parseReviewImport(JSON.stringify({...payload,reviews:[{...carried,state:'supported'}]})));
 });
+
+test('compare actual disputes only for two comparable records, with context and pending separated',()=>{
+ const {compareReviews,decisionChange}=require('./.core-test/regression.js');
+ const a={key:'A',sourceText:'same',conditions:{rubricId:'v1'},reviewContext:{purpose:'opening'}},b={...a,key:'B'};
+ const rows=Object.entries({persona:['supported','unsupported'],structure:['unsupported','supported'],dialogue:['unsupported','unsupported'],pacing:['unsupported','needs_context']}).flatMap(([dimension,pair])=>pair.map((state,i)=>({key:i?'B':'A',dimension,state})));
+ assert.deepEqual(compareReviews([a],[b],rows).counts,{resolved:1,introduced:1,persists:1,context:1,missing:1,stable:0});
+ assert.equal(decisionChange('unsupported','unreviewed'),'missing');
+ assert.equal(decisionChange('needs_context','supported'),'context');
+ assert.equal(decisionChange('supported','supported'),'stable');
+ for(const [override,reason] of [[{key:'A'},'duplicate'],[{sourceText:'other'},'text'],[{reviewContext:{purpose:'complete'}},'purpose'],[{reviewContext:undefined},'purpose'],[{conditions:undefined},'rubric'],[{conditions:{rubricId:'v2'}},'rubric']]){
+   assert.equal(compareReviews([a],[{...b,...override}],rows).reason,reason);
+ }
+ assert.equal(compareReviews([a,a],[b],rows).reason,'runs');
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import {DisputeLab} from '@/components/RegressionBoard';
 import { useMemo, useState } from "react";
 import { toCsv, useBadCases } from "@/lib/badcases";
 import {
@@ -57,6 +58,7 @@ export default function BadCasesPage() {
 
   return (
     <div className="space-y-4">
+      <DisputeLab/>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">低分之后，具体改什么？</h1>

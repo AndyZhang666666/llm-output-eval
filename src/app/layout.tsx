@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning className="h-full antialiased">
       <body className="min-h-full">
-        <div className="demo-context" data-demo-card="eval" data-guide-zh="点引文，看看原句能否支持这条评语。" data-guide-en="Inspect one dimension and test whether its quotation supports the comment. The original score stays on record."><div className="context-row"><a href="/works/#project-eval">← 返回作品卡</a><strong>Eval Lab</strong><button type="button" aria-label="Switch to English">EN</button></div><output aria-live="polite">点引文，看看原句能否支持这条评语。</output></div>
+        <div className="demo-context" data-demo-card="eval" data-guide-zh="先选材料用途，再核对引文、记录判断。" data-guide-en="Choose a brief, inspect a quote and record your decision."><div className="context-row"><a href="/works/#project-eval">← 返回作品卡</a><strong>Eval Lab</strong><button type="button" aria-label="Switch to English">EN</button></div><output aria-live="polite">先选材料用途，再核对引文、记录判断。</output></div>
         <Script src="/llm-output-eval/continuity-shell.js" strategy="afterInteractive" /><Script src="/llm-output-eval/continuity-labels.js" strategy="afterInteractive" />
         <Shell>{children}</Shell>
       </body>
