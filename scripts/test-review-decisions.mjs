@@ -43,3 +43,26 @@ test('a new brief suspends exclusions, drafts and opinions until explicitly deci
  assert.match(reportMarkdown(record.key,record.sourceText,record.originalResult,previous,'合成测试',[],restored),/适用维度参考均分/);
  assert.throws(()=>parseReviewImport(JSON.stringify({...raw,reviewContext:{...complete,previous:[complete]}})),/用途重复/);
 });
+
+test('a transfer confirms one decision only, preserves provenance and never copies a human score',async()=>{
+ const {switchReviewPurpose,confirmPrevious,briefSummary}=require('./.core-test/review.js');
+ const {switchPurpose}=require('./.core-test/review-context.js');
+ const key='e06', updatedAt='2026-12-27T08:00:00Z';
+ const before=[{key,dimension:'structure',state:'unsupported',note:'核实截断',humanScore:3,cause:'evidence',updatedAt}];
+ const switched=switchReviewPurpose(before,key,'complete','opening');
+ const reviewContext=switchPurpose({purpose:'complete',judgments:[],updatedAt},'opening');
+ assert.deepEqual(briefSummary(switched,reviewContext),{purpose:'opening',reviewed:0,earlier:1,pending:['structure']});
+ const carried=confirmPrevious(switched[0],'complete');
+ assert.equal(carried.humanScore,undefined); assert.equal(carried.previous[0].humanScore,3);
+ assert.throws(()=>confirmPrevious(carried,'complete'));
+ assert.throws(()=>confirmPrevious({...switched[0],note:'new'},'complete'));
+ const payload={...importTemplate(),reviewContext,reviews:[carried]};
+ const r=await importedRecord(JSON.stringify(payload));
+ assert.equal(r.reviews[0].carriedFrom,'complete');assert.equal(r.reviews[0].cause,'evidence');
+ const md=reportMarkdown(r.key,r.sourceText,r.originalResult,r.reviews,'测试',[],r.reviewContext);
+ assert.match(md,/此前意见 1 条（不计入） · 待核对 0 项/);
+ assert.match(md,/逐条确认沿用自 完整短篇/);assert.match(md,/改进建议 · 补充/);
+ assert.deepEqual(payload.originalResult,r.originalResult);
+ assert.throws(()=>parseReviewImport(JSON.stringify({...payload,reviews:[{...carried,cause:'bad'}]})));
+ assert.throws(()=>parseReviewImport(JSON.stringify({...payload,reviews:[{...carried,state:'supported'}]})));
+});
