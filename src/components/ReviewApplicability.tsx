@@ -1,37 +1,19 @@
 "use client";
 import {useState} from 'react';
 import {useReviewContexts,saveReviewContext} from '@/lib/context-store';
-import {currentReviews,storeReviews} from '@/lib/review-store';
-import {switchReviewPurpose} from '@/lib/review';
-import {applicabilityDraft,pendingDimensions,switchPurpose,PURPOSES,APPLICABILITY,type Purpose,type Applicability} from '@/lib/review-context';
+import {applicabilityDraft,pendingDimensions,PURPOSES,APPLICABILITY,type Applicability} from '@/lib/review-context';
 import {useTabDraft} from '@/lib/use-tab-draft';
 import {DIMENSIONS} from '@/lib/dimensions';
 import type {ScoredDimensionId} from '@/lib/types';
 
 export function ReviewApplicability({recordKey,dimension}:{recordKey:string;dimension:ScoredDimensionId}){
- const store=useReviewContexts(),context=store.items[recordKey],[notice,setNotice]=useState('');
+ const store=useReviewContexts(),context=store.items[recordKey];
  const purpose=context?.purpose??'undeclared';
  const pending=pendingDimensions(context);
- function select(next:Purpose){
-   try{
-     const existing=currentReviews();
-     saveReviewContext(recordKey,switchPurpose(context,next));
-     if(existing.some(r=>r.key===recordKey))storeReviews(switchReviewPurpose(existing,recordKey,purpose,next));
-     setNotice('');
-   }catch(error){setNotice((error as Error).message);}
- }
  return <section className="review-applicability">
-  <label className="review-field">这份材料用来做什么？
-    <select aria-label="模型记录的材料用途" disabled={!store.ready} value={purpose} onChange={e=>select(e.target.value as Purpose)}>
-      {Object.entries(PURPOSES).map(([id,label])=><option value={id} key={id}>{label}</option>)}
-    </select>
-  </label>
-  <p className="purpose-warning" role="status">{pending.length
-    ?'换了用途，'+pending.map(id=>DIMENSIONS[id].labelZh).join('、')+'的适用性待确认。暂不剔除分数。'
-    :purpose==='opening'||purpose==='other'?'片段未必需要完整的结尾。保留模型原分，按当前用途独立复核。'
-    :purpose==='complete'?'若已确认收到全文，请按完整短篇重新核对。':'用途尚未声明，不默认完整性标准适用。'}</p>
+  {pending.length>0&&<p className="purpose-warning" role="status">换了用途，{pending.map(id=>DIMENSIONS[id].labelZh).join('、')}的适用性待确认。暂不剔除分数。</p>}
   <ApplicabilityEditor key={recordKey+dimension+store.ready+purpose} recordKey={recordKey} dimension={dimension}/>
-  <p role="status" className="replay-note">{notice||store.notice}</p>
+  
  </section>;
 }
 function ApplicabilityEditor({recordKey,dimension}:{recordKey:string;dimension:ScoredDimensionId}){

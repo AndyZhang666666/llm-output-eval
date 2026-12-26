@@ -1,4 +1,4 @@
-import { PURPOSES, type Purpose } from "./review-context";
+import { PURPOSES, type Purpose, type ReviewContext } from "./review-context";
 import { SCORED_DIMENSIONS } from "./dimensions";
 import type { EvaluationResult, ScoredDimensionId } from "./types";
 export const REVIEW_STORAGE = "llm-output-eval:reviews:v1";
@@ -9,7 +9,16 @@ export const REVIEW_STATES = {
   needs_context: "需要更多上下文",
 } as const;
 export type ReviewState = keyof typeof REVIEW_STATES;
+export const CAUSES = {
+  standard: ["标准不适用", "先注明交付用途，给开场与完整短篇分别写出判分条件。"],
+  context: ["上下文缺失", "索要缺失段落，确认交付范围后再判断。"],
+  evidence: ["证据不足", "补充能定位的原句，说明它如何支持这条评语。"],
+  reasoning: ["推理跳步", "拆开事实和推论，找一个能推翻结论的反例。"],
+} as const;
+export type Cause = keyof typeof CAUSES;
 type Decision = {
+  cause?: Cause;
+  carriedFrom?: Purpose;
   state: ReviewState;
   note: string;
   /** Optional human reference; never replaces the original model score. */
@@ -30,12 +39,31 @@ export function switchReviewPurpose(items:Review[],key:string,from:Purpose,to:Pu
     const next=previous.find(p=>p.purpose===to);
     const prior=previous.filter(p=>p.purpose!==to&&p.purpose!==from);
     if(decision.state!=='unreviewed'||decision.note||decision.humanScore!==undefined)
-      prior.push({...decision,purpose:from});
-    const value:Decision=next?{state:next.state,note:next.note,humanScore:next.humanScore,anchors:next.anchors,updatedAt:next.updatedAt}
+      prior.push({...decodeDecision(decision),purpose:from});
+    const value:Decision=next?decodeDecision(next)
       :{state:'unreviewed',note:'',anchors:r.anchors,updatedAt:new Date().toISOString()};
     return {key,dimension,...value,...(prior.length?{previous:prior}:{})};
   });
 }
+// Confirm exactly one decision. Applicability and human scores require independent review.
+export function confirmPrevious(r:Review,from:Purpose):Review {
+  const old=r.previous?.find(p=>p.purpose===from);
+  if(!old||old.state==='unreviewed'||r.state!=='unreviewed'||r.note||r.humanScore!==undefined)
+    throw Error('当前维度已有记录或此前意见不可用');
+  return {...r,state:old.state,note:old.note,cause:old.cause,carriedFrom:from,
+    anchors:old.anchors,updatedAt:new Date().toISOString()};
+}
+
+export function briefSummary(rows:Review[],context?:ReviewContext) {
+  const pending=rows.filter(r=>r.state==='unreviewed'&&r.previous?.some(p=>p.state!=='unreviewed'));
+  return {
+    purpose: context?.purpose??'undeclared',
+    reviewed:rows.filter(r=>r.state!=='unreviewed').length,
+    earlier:rows.reduce((n,v)=>n+(v.previous??[]).filter(p=>p.state!=='unreviewed').length,0),
+    pending:pending.map(v=>v.dimension)
+  };
+}
+
 export function recordKey(
   sample: string,
   index: number,
@@ -82,7 +110,9 @@ export function decodeReviews(raw: string | null): Review[] {
 function decodeDecision(x:Decision):Decision{
     if (
       !x ||
-      !Object.hasOwn(REVIEW_STATES, x.state) ||
+      typeof x.state !== 'string'|| !Object.hasOwn(REVIEW_STATES, x.state) ||
+      (x.cause!==undefined && (typeof x.cause!=='string'||!Object.hasOwn(CAUSES,x.cause)||!['unsupported','needs_context'].includes(x.state))) ||
+      (x.carriedFrom!==undefined && (typeof x.carriedFrom!=='string'||!Object.hasOwn(PURPOSES,x.carriedFrom)||x.state==='unreviewed')) ||
       typeof x.note !== "string" ||
       x.note.length > 500 ||
       (x.humanScore !== undefined && (!Number.isInteger(x.humanScore) || x.humanScore < 1 || x.humanScore > 5)) ||
@@ -94,6 +124,8 @@ function decodeDecision(x:Decision):Decision{
       Object.entries(x.anchors).some(([index,offset])=>! /^(0|[1-9]\d?)$/.test(index)||!Number.isInteger(offset)||offset<0||offset>=600000)))
       throw Error('引文定位记录无效');
     return {
+      ...(x.cause?{cause:x.cause}:{}),
+      ...(x.carriedFrom?{carriedFrom:x.carriedFrom}:{}),
       ...(x.anchors?{anchors:x.anchors}:{}),
       state: x.state,
       note: x.note,
@@ -110,9 +142,9 @@ export function reviewReport(
   return {
     version: 1,
     recordKey: key,
+    reviews: items.filter((x) => x.key === key),
     sourceText,
     originalResult: result,
-    reviews: items.filter((x) => x.key === key),
     limits: [
       "复核为访客在本机记录的判断，不改动原始评分或历史校验指标",
       "引用定位允许标点、空白与大小写归一；定位成功不等于论证成立",

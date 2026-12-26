@@ -1,5 +1,18 @@
 (() => {
 const labels = new Map(Object.entries({
+ "对照两种交付要求与参考分":"Compare two briefs and reference scores",
+ "只凭这条评语，你会要求作者重写吗？":"Would this comment alone justify a rewrite?",
+ "看过引文，还会坚持刚才的判断吗？":"After checking the quote, would you keep your decision?",
+ "先退回":"Ask for a rewrite",
+ "先问用途":"Check the brief",
+ "官网试玩 ·":"Portfolio trial ·",
+ "与已记录判断一致":"Matches your saved decision",
+ "确认记入这条复核":"Confirm this review",
+ "低分之后，具体改什么？":"Low scores · what needs changing?",
+ "我的结果对照":"My results",
+ "体验历史对照":"Historical comparison",
+ "接口运行（可选）":"Live run (optional)",
+ "这条评语": "This comment",
  "裁判复盘　4 → 1 → 4 ↓": "Review 4 → 1 → 4 ↓",
  "复盘裁判的分歧　4 → 1 → 4 ↓": "Inspect judge disagreement 4 → 1 → 4 ↓",
  "查看英文原评语": "Original comment in English",
@@ -651,7 +664,7 @@ for(const [zh,en] of Object.entries({
 }))labels.set(zh,en);
 // Translate authored interface labels only. Inputs, documents, artwork, and evidence remain verbatim.
 const original = new WeakMap();
-const ui='button,a,summary,legend,option,label,h1,h2,h3,h4,th,dt,small,[data-ui-label],.fork-table td,.intro p,.trap-entry p,.memory-label,.current-material-copy>span,.review-progress,.dimension-nav span,.current-dimension p,.record-boundary,.scope-check,.review-applicability p,.review-decisions span,.review-decisions label,.review-column p.replay-note,.review-mobile-tabs button,.calibration-strip strong,.calibration-strip span,.runtime-badge p,.quote-list small,.review-heading span,.lab-index summary,.replay-note[role=status],.evidence-gap,.review-desk legend';
+const ui='.scope-trial p,.scope-trial span,.scope-exercise strong,button,a,summary,legend,option,label,h1,h2,h3,h4,th,dt,small,[data-ui-label],.fork-table td,.intro p,.trap-entry p,.memory-label,.current-material-copy>span,.review-progress,.dimension-nav span,.current-dimension p,.record-boundary,.scope-check,.review-applicability p,.review-decisions span,.review-decisions label,.review-column p.replay-note,.review-mobile-tabs button,.calibration-strip strong,.calibration-strip span,.runtime-badge p,.quote-list small,.review-heading span,.lab-index summary,.replay-note[role=status],.evidence-gap,.review-desk legend';
 const exclude='svg,textarea,pre,code,[contenteditable=true],.demo-context,[data-zh],.direction-thumbnail,.poster,.evidence-text,#sources,#original,.event-data';
 function translate(value){
  if(labels.has(value))return labels.get(value);

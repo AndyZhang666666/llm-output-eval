@@ -1,5 +1,5 @@
 import { SCORED_DIMENSIONS, DIMENSIONS } from './dimensions';
-import { switchReviewPurpose, decodeReviews, reviewReport, REVIEW_STATES, type Review } from './review';
+import { CAUSES, briefSummary, switchReviewPurpose, decodeReviews, reviewReport, REVIEW_STATES, type Review } from './review';
 import type { EvaluationResult } from './types';
 import { ACTION_KINDS, decodeActions, type ReviewAction } from './actions';
 import type { ComparisonConditions } from './task-package';
@@ -135,15 +135,18 @@ export function reportMarkdown(key: string,text: string,result: EvaluationResult
   const r=reviewReport(key,text,result,items),reviews=r.reviews,calibration=calibrationSummary(key,items);
   const match=indexSource(text);
   const ownActions=actions.filter(a=>a.key===key),open=ownActions.filter(a=>a.status==='open');
-  return ['# 文本评测复核报告','',`来源：${source}`,`原记录声明的模型：${result.meta.model}；${result.meta.time_basis==='import-time'?'导入时间（未声明外部运行时间）':'原记录时间声明'}：${result.meta.at}`,
+  const summary=briefSummary(reviews,context);
+  return ['# 文本评测复核报告','',`当前用途 · ${PURPOSES[summary.purpose]}　已复核 ${summary.reviewed}/5`,
+    `此前意见 ${summary.earlier} 条（不计入） · 待核对 ${summary.pending.length} 项${summary.pending.length?' · '+summary.pending.map(id=>DIMENSIONS[id].labelZh).join('、'):''} · 未完成处理项 ${open.length} 条（整篇共用）`,
+    ...reviews.flatMap(v=>v.previous?.map(p=>`- 此前复核（${PURPOSES[p.purpose]}，不计入当前判断）· ${DIMENSIONS[v.dimension].labelZh} · ${REVIEW_STATES[p.state]}${p.note?' · '+p.note:''}${p.cause?' · '+CAUSES[p.cause][0]:''}${p.humanScore?' · 人工参考 '+p.humanScore+'/5':''}` )??[]),
+    '',`来源：${source}`,`原记录声明的模型：${result.meta.model}；${result.meta.time_basis==='import-time'?'导入时间（未声明外部运行时间）':'原记录时间声明'}：${result.meta.at}`,
     '', '## 人工复核汇总统计',`支持 ${calibration.supported} 项 · 存疑 ${calibration.disputed} 项 · 需上下文 ${calibration.context} 项（已复核 ${calibration.reviewed}/5）`,calibration.priority.length?'优先校准维度：'+calibration.priority.map(id=>DIMENSIONS[id].labelZh).join('、'):'尚无存疑或待上下文维度；不代表裁判准确。','这些是本机人工判断分布，不是模型准确率或发布结论。', '', '## 未解决事项', ...(open.length?open.map(a=>`- [ ] ${DIMENSIONS[a.dimension].labelZh} · ${ACTION_KINDS[a.kind]}：${a.text}`):['暂无未完成处理项；这不代表内容通过或评语正确。']),
     ...reviews.filter(v=>v.state==='unsupported'||v.state==='needs_context').map(v=>`- ${DIMENSIONS[v.dimension].labelZh}：${REVIEW_STATES[v.state]}${v.note?'；'+v.note:''}`),
     '', '## 材料用途与标准适用性',...contextMarkdown(context),'', '## 复核概况',
     `原始五维均分：${result.overall.toFixed(2)} / 5（未被复核改写）`,
     ...(!pendingDimensions(context).length&&applicableReferenceLabel(result,context?.judgments)?[applicableReferenceLabel(result,context?.judgments)!,'适用性来源：当前模型记录的单篇复核声明；仅剔除明确不适用，需上下文与未声明仍保留。']:[]),
     `已复核 ${reviews.filter(x=>x.state!=='unreviewed').length}/5；存疑 ${reviews.filter(x=>x.state==='unsupported').length}；待补上下文 ${reviews.filter(x=>x.state==='needs_context').length}`,'',
-    ...SCORED_DIMENSIONS.flatMap(id=>{const d=result.dimensions.find(d=>d.id===id)!,v=reviews.find(x=>x.dimension===id),gloss=commentGloss(d);return [`## ${DIMENSIONS[id].labelZh} · ${d.score}/5`,`原评语：${d.comment}`,...(gloss?['',`评语释义（随记录提供）：${gloss}`]:[]),'',...d.evidence.map((q,i)=>`引用：${q}（${match(q).status(v?.anchors?.[i])}）`),'',`复核：${REVIEW_STATES[v?.state??'unreviewed']}`,`人工参考分：${v?.humanScore===undefined?'未填写':v.humanScore+'/5'}；人工−模型差：${v?.humanScore===undefined?'暂无':v.humanScore-d.score}（人工参考不是金标）`,`备注：${v?.note||'未填写'}`,''];}),
-    ...reviews.flatMap(v=>v.previous?.map(p=>`- 此前复核（${PURPOSES[p.purpose]}，不计入当前判断）· ${DIMENSIONS[v.dimension].labelZh} · ${REVIEW_STATES[p.state]}${p.note?' · '+p.note:''}` )??[]),
+    ...SCORED_DIMENSIONS.flatMap(id=>{const d=result.dimensions.find(d=>d.id===id)!,v=reviews.find(x=>x.dimension===id),gloss=commentGloss(d);return [`## ${DIMENSIONS[id].labelZh} · ${d.score}/5`,`原评语：${d.comment}`,...(gloss?['',`评语释义（随记录提供）：${gloss}`]:[]),'',...d.evidence.map((q,i)=>`引用：${q}（${match(q).status(v?.anchors?.[i])}）`),'',`复核：${REVIEW_STATES[v?.state??'unreviewed']}`,`人工参考分：${v?.humanScore===undefined?'未填写':v.humanScore+'/5'}；人工−模型差：${v?.humanScore===undefined?'暂无':v.humanScore-d.score}（人工参考不是金标）`,...(v?.carriedFrom?['逐条确认沿用自 '+PURPOSES[v.carriedFrom]]:[]),...(v?.cause?['问题归因 · '+CAUSES[v.cause][0],'改进建议 · '+CAUSES[v.cause][1]]:[]),`备注：${v?.note||'未填写'}`,''];}),
     ...(ownActions.some(a=>a.status==='done')?['## 已完成处理项',...ownActions.filter(a=>a.status==='done').map(a=>`- [x] ${ACTION_KINDS[a.kind]}：${a.text}`),'完成处理不代表重新评测，原始分数未改变。']:[]),
     '## 原文',text,'','## 边界',...r.limits.map(x=>'- '+x),'本报告记录人工复核，不授予自动发布许可。'].join('\n');
 }
