@@ -206,7 +206,7 @@ cp .env.example .env     # 填 LLM_BASE_URL、LLM_API_KEY、JUDGE_MODEL
 npm run validate         # 约 110 次裁判调用，快的中转站 3–5 分钟
 ```
 
-输出会覆盖 `results/*.json`。和提交的版本 diff 一下，就能看到换模型或换 prompt 的差别。
+一致性与人工一致率脚本会重新写入结果，建议在独立分支复现。换序实验将新结果单独存到 `results/position-bias-balanced-<时间戳>.json`，保留 9 月的记录。
 
 迭代 prompt 时别每次跑全量：
 
@@ -214,3 +214,13 @@ npm run validate         # 约 110 次裁判调用，快的中转站 3–5 分�
 node validation/spot.mjs e03 g18      # 指定样本各跑 3 次，只看分数
 node validation/probe-raw.mjs g17 5   # 看原始 finish_reason / usage，查解析失败
 ```
+
+## 补记 · 如何隔开位置和请求先后
+
+9 月的记录是 10 对文本，优稿放 A 的请求总是先发。下面是后续实验设计，本文上方的数字仍来自旧实验。
+
+先运行 `node validation/position-bias.mjs --plan --repeat`。该命令只打印计划，不读取密钥、不发请求。10 对里 5 对先发正向，5 对先发反向。第二轮每一对都交换首个请求。四次同文对照单列。第一轮单独执行计划 24 次模型请求，两轮共计划 44 次，重试另计。`--repeat` 只在需要第二轮时使用。去掉 `--plan` 才会实际调用已配置的模型并产生费用。
+
+检查 `by_request_order` 中的两个分组。若不论谁先发，优稿在 B 位的平局都更多，位置影响更值得查。如果总是第二次请求容易出现平局，先查请求顺序。按文本对保留重复测量，五个维度和总评都来自同一次回答，不能当六次独立试验。缺项、格式错误和明确的平局分开处理。10 对样本只够定位问题。
+
+`node --test validation/position-design.test.mjs` 离线检查排程、方向还原和历史样本，不需要模型。
