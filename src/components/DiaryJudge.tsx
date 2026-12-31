@@ -1,5 +1,6 @@
 "use client";
 
+import ArchiveLink from "@/components/ArchiveLink";
 import {useEffect,useRef,useState} from 'react';
 import {downloadText} from '@/lib/review';
 import diary from '@/data/g18.json';
@@ -68,7 +69,7 @@ export function DiaryJudge(){
           {choice>=0&&<><p>{policies[choice][1]}</p><button className="diary-export" onClick={exportCase}>下载我的复盘 ↓</button></>}
           <button className="diary-again" onClick={()=>{setGuess(-1);setChoice(-1);}}>重试</button>
         </>}</div>
-        <a href={source} target="_blank" rel="noopener">查看三次原始记录 ↗</a>
+        <a href={source} target="_blank" rel="noopener">查看三次原始记录 ↗</a>　<ArchiveLink/>
       </div>
     </div>
   </details>;

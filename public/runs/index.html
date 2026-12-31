@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>同一篇日记，三次评分 · Eval Lab</title>
+  <meta name="description" content="核对同一模型对 30 份构造材料的三次评语和逐字引文。只读历史回放。">
+  <link rel="stylesheet" href="./atlas.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" id="work" href="https://andyzhang666666.github.io/llm-output-eval/"><i aria-hidden="true"></i>Eval Lab</a>
+      <span id="archive"></span>
+      <button id="language" type="button">EN</button>
+    </header>
+    <noscript>请启用 JavaScript 查看样本，或直接<a href="https://github.com/AndyZhang666666/llm-output-eval/blob/888532b7be546fa363ba8f26158227a369ce5ef8/validation/results/consistency.json">核对原始记录</a>。</noscript>
+    <section id="story" aria-labelledby="headline">
+      <div class="titles">
+        <div><p class="meta" id="identifier"></p><h1 id="headline">同一篇日记，为什么有一次只得了 1 分？</h1></div>
+        <div id="question"></div>
+      </div>
+      <nav id="fields" aria-label="评分维度"></nav>
+      <div class="reading">
+        <div class="plotPanel">
+          <div class="eyebrow"><span id="axis"></span><span id="gap"></span></div>
+          <div id="plot"></div>
+          <div id="runs"></div>
+        </div>
+        <div id="artifact">
+          <div class="eyebrow"><span id="runLabel"></span><a id="proof" target="_blank" rel="noopener"></a></div>
+          <div aria-live="polite" aria-atomic="true"><p id="comment"></p><p id="gloss"></p></div>
+          <div class="sourceMeta"><span id="quoteCount"></span><button id="locate" type="button"></button></div>
+          <article id="paper" tabindex="0" aria-label="原文"></article>
+        </div>
+      </div>
+      <div class="lesson"><p id="take"></p><span><button id="pair" type="button"></button><a id="try" href="https://andyzhang666666.github.io/llm-output-eval/?sample=e06&amp;dimension=structure#diary-judge"></a></span></div>
+    </section>
+    <section id="gallery" aria-labelledby="galleryTitle">
+      <div class="galleryHead"><h2 id="galleryTitle"></h2><div id="stats"></div></div>
+      <div id="examples"></div>
+      <p class="fine" id="limit"></p>
+    </section>
+    <footer><span id="edition"></span><a id="raw" target="_blank" rel="noopener"></a></footer>
+  </main>
+  <script src="./history.js"></script>
+  <script src="./atlas.js"></script>
+</body>
+</html>
