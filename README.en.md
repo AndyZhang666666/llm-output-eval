@@ -6,6 +6,10 @@ Audit model scores against source text and keep human judgments separate.
 
 [中文](README.md) · [Review logic](src/lib/review.ts) · Local checks after installation: `npm run test:core`
 
+[30 Chinese texts, three runs each](https://andyzhang666666.github.io/llm-output-eval/runs/?lang=en) · One diary earned 4, 1 and 4 for coherence. Compare the recorded comments, then switch to the appliance manual. No key or new inference.
+
+Use `npm run check:history` to verify the saved comparisons, scores and quotations offline.
+
 A Chinese scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Select a brief, then choose **Locate quotation** to find the unfinished sentence. Would that score be fair if the author intended an opening?
 
 **Try the same passage under two briefs.** Select Full story, dispute the structure comment, record a cause, then switch to Opening. The count drops from 1/5 to 0/5. An opening may have no ending. A cut-off sentence still needs checking. Confirm just this earlier decision to reuse its opinion, cause, note and passage. Reassess the reference score and applicability separately. Unknown is also a valid choice. A portfolio trial stays tentative until confirmed.

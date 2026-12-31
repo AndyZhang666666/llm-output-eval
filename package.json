@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "prebuild": "node scripts/build-replay.mjs",
+    "check:history": "node scripts/build-run-atlas.mjs --check && node --test validation/position-design.test.mjs",
     "check:replay": "node scripts/build-replay.mjs",
     "dev": "next dev",
     "build": "next build && node scripts/postbuild.mjs",
