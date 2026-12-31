@@ -44,3 +44,24 @@ test('G18 second run is all ones, 4/1/4 belongs to coherence only',()=>{
   assert.deepEqual(item.runs[1].dimensions.map(d=>d.score),[1,1,1,1,1]);
   assert.deepEqual(item.dims.coherence.runs,[4,1,4]);assert.deepEqual(item.runs.map(r=>r.overall),[2,1,2]);
 });
+
+test('recompute the September numbers from raw ballots, not the summary or A/B labels',async()=>{
+  const original=data('position-bias');
+  const rows=[];
+  for(const [index,rawPair] of original.items.entries()){
+    // The historic schedule always sent the human-preferred text first in its first call.
+    const pair={...blocks[0][index],order:['fwd','rev'],round:1};
+    const row=await runPair(pair,async(text)=>rawPair.raw[text===pair.better.text?'fwd':'rev']);
+    assert.deepEqual(row.dims,rawPair.dims);
+    rows.push(row);
+  }
+  assert.equal(rows.length,10);
+  assert.equal(rows.filter(r=>r.dims.overall.flipped).length,0);
+  assert.equal(rows.filter(r=>r.dims.overall.correct_both).length,6);
+  assert.deepEqual(rows.filter(r=>fields.every(k=>r.dims[k].forward==='better'&&r.dims[k].reversed==='tie'))
+    .map(r=>r.better+'/'+r.worse),['g05/g04','g19/g08','g21/g02','g22/g06']);
+  const slots=rows.flatMap(r=>[...Object.values(r.raw.fwd),...Object.values(r.raw.rev)]);
+  assert.deepEqual(['A','B','tie'].map(s=>slots.filter(v=>v===s).length),[60,36,24]);
+  assert.equal(original.controls.items.length,4);
+  assert(original.controls.items.every(c=>fields.every(k=>c.raw[k]==='tie')));
+});
