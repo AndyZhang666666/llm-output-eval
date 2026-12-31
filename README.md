@@ -5,8 +5,8 @@
 [在线复核 e06](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure) · [作品集案例](https://andyzhang666666.github.io/cases/trust/) · [架构](#架构)
 
 [English](README.en.md) · [复核实现](src/lib/review.ts) · 安装依赖后运行 `npm run test:core`
-[翻看全部 30 份材料](https://andyzhang666666.github.io/llm-output-eval/runs/) · 同一篇日记的连贯性打了 4、1、4 分。对比三次评语，再换成一份说明书试试。仅回放已保存的结果，无需密钥。
 
+[翻看全部 30 份材料](https://andyzhang666666.github.io/llm-output-eval/runs/) · 同一篇日记的连贯性打了 4、1、4 分。对比三次评语，再换成一份说明书试试。仅回放已保存的结果，无需密钥。
 
 主角刚看清对方的胸牌，故事就断了。历史裁判给结构完整性打了 **2/5**。先选交付用途，点「定位到原文」找到断句。如果作者交来的是开场，这条扣分理由还成立吗？
 

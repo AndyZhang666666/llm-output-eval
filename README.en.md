@@ -5,8 +5,8 @@ Audit model scores against source text and keep human judgments separate.
 [Live demo · review e06](https://andyzhang666666.github.io/llm-output-eval/?sample=e06&dimension=structure&lang=en) · [Portfolio case study](https://andyzhang666666.github.io/cases/trust/) · [Architecture](#architecture)
 
 [中文](README.md) · [Review logic](src/lib/review.ts) · Local checks after installation: `npm run test:core`
-[30 Chinese texts, three runs each](https://andyzhang666666.github.io/llm-output-eval/runs/?lang=en) · One diary earned 4, 1 and 4 for coherence. Compare the recorded comments, then switch to the appliance manual. No key or new inference.
 
+[30 Chinese texts, three runs each](https://andyzhang666666.github.io/llm-output-eval/runs/?lang=en) · One diary earned 4, 1 and 4 for coherence. Compare the recorded comments, then switch to the appliance manual. No key or new inference.
 
 A Chinese scene cuts off as the protagonist reads a name badge. The saved judge gave structure **2/5**. Select a brief, then choose **Locate quotation** to find the unfinished sentence. Would that score be fair if the author intended an opening?
 
